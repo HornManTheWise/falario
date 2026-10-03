@@ -24,6 +24,10 @@ final class PDFViewModel: ObservableObject {
     @Published var speed: Double = 1.0 {
         didSet { UserDefaults.standard.set(speed, forKey: "speed") }
     }
+    // Zoom so the text column fills the view width and follow the reading.
+    @Published var zoomToText: Bool = false {
+        didSet { UserDefaults.standard.set(zoomToText, forKey: "zoomToText") }
+    }
     @Published var fileName: String = "Falario"
     @Published var serverReachable: Bool = false
     @Published var debugClickInfo: String = ""
@@ -88,6 +92,7 @@ final class PDFViewModel: ObservableObject {
 
         let defaults = UserDefaults.standard
         if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
+        zoomToText = defaults.bool(forKey: "zoomToText")
         manualLanguage = defaults.string(forKey: "manualLanguage")
         if let raw = defaults.string(forKey: "engineType"),
            let engine = EngineType(rawValue: raw) { engineType = engine }

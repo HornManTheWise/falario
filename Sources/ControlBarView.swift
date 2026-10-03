@@ -37,6 +37,14 @@ struct ControlBarView: View {
                 .buttonStyle(.plain)
                 .disabled(vm.currentChunkIndex >= vm.chunks.count - 1)
                 .keyboardShortcut(.rightArrow, modifiers: [])
+
+                Button { vm.zoomToText.toggle() } label: {
+                    Image(systemName: "text.magnifyingglass").font(.title3)
+                        .foregroundStyle(vm.zoomToText ? Color.accentColor : Color.secondary)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 6)
+                .help("Zoom to Text")
             }
 
             Divider().frame(height: 28)

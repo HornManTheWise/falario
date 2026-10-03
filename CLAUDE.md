@@ -21,14 +21,14 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 | File | Role |
 |---|---|
 | `Sources/FalarioApp.swift` | App entry point |
-| `Sources/ContentView.swift` | Window: toolbar (open, recent PDFs, outline and figure panel toggles), outline sidebar, PDF view and figure panel |
-| `Sources/ControlBarView.swift` | Transport controls, speed, settings popover (engine, language, voice) |
-| `Sources/PDFKitView.swift` | `NSViewRepresentable` around `PDFView`: reading and cursor highlight, click to set the start position |
+| `Sources/ContentView.swift` | Window: toolbar (open, recent PDFs, outline and figure toggles), outline sidebar, PDF view with the figure card overlay |
+| `Sources/ControlBarView.swift` | Transport controls, zoom-to-text toggle, speed, version label, settings popover (engine, language, voice) |
+| `Sources/PDFKitView.swift` | `NSViewRepresentable` around `PDFView`: reading and cursor highlight, click to set the start position, zoom to text (text column fills the width, reading line kept in the upper third), reports where the reading line is on screen |
 | `Sources/OutlineView.swift` | PDF outline (table of contents) sidebar |
 | `Sources/PDFViewModel.swift` | State, playback loop, navigation, recent PDFs (security-scoped bookmarks), settings in `UserDefaults`, rendering of the active paragraph's figures |
 | `Sources/TextExtractor.swift` | PDF text to speakable chunks: headings, paragraphs, caption skipping, italic ranges, speech cleanup |
 | `Sources/FigureDetector.swift` | Figures, tables and display formulas: content-stream scan (`CGPDFScanner`) for images and painted paths, clustered into regions and classified by the text inside |
-| `Sources/FigurePanelView.swift` | Right-hand panel with the figures of the paragraph being read |
+| `Sources/FigureOverlayView.swift` | Floating card with the figures of the paragraph being read; `ContentView` puts it in the larger space above or below the line being read |
 | `Sources/TTSEngine.swift` | `TTSEngine` protocol, `SpeechSegment`, voice list and quality tiers |
 | `Sources/MacOSTTSEngine.swift` | `AVSpeechSynthesizer` engine; italic segments get a slight pitch lift and short pauses |
 | `Sources/KokoroTTSEngine.swift` | Kokoro FastAPI client (default `http://192.168.0.19:8880`) |
@@ -40,7 +40,7 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 - **XcodeGen resources:** asset catalogs and resource folders must be listed under `sources:`. A `resources:` key is silently ignored and nothing gets bundled.
 - **PDFKit ranges are UTF-16** (`NSString`/`NSRange`), not Swift `Character` offsets. Get text positions from `page.selection(for:).bounds(for:)` (`TextExtractor.textBounds`); `characterBounds(at:)` does not line up with `page.string` offsets in some PDFs.
 - **Caption skipping** (`TextExtractor`): figure numbers contain dashes (`Fig. 1–13a`). A line only counts as a caption when an unambiguous separator follows the number (colon, spaced dash, or whitespace plus capital letter); otherwise inline references like "Fig. 1–13a. This bar is …" get swallowed.
-- **Figures** (`FigureDetector`): text inside figures, tables and display formulas is not read. A figure belongs to the paragraph being read when reading passes its top edge and is shown in the panel while that paragraph is current. Ignored: graphics recurring at the same spot on 3+ pages (logos), anything over 60 % of the page (backgrounds, scans), boxes of prose (callouts) and bands behind a heading. Formulas are found by math fonts (`CMMI`, `Cambria Math`, …) and math symbols. Captioned figures ("Figure 4: …") are also found from the caption: the band between the caption and the nearest running text on the figure's side (above for figures, below for tables) is the figure, whatever it is drawn with. The PDP script needs this: its diagram labels ("Actual", "Target") come last in `page.string` and the graphics scan misses that drawing.
+- **Figures** (`FigureDetector`): text inside figures, tables and display formulas is not read. A figure belongs to the paragraph being read when reading passes its top edge and is shown in a floating card while that paragraph is current. Ignored: graphics recurring at the same spot on 3+ pages (logos), anything over 60 % of the page (backgrounds, scans), boxes of prose (callouts) and bands behind a heading. Formulas are found by math fonts (`CMMI`, `Cambria Math`, …) and math symbols. Captioned figures ("Figure 4: …") are also found from the caption: the band between the caption and the nearest running text on the figure's side (above for figures, below for tables) is the figure, whatever it is drawn with. The PDP script needs this: its diagram labels ("Actual", "Target") come last in `page.string` and the graphics scan misses that drawing.
 - **Paragraphs** come from line geometry (extra vertical gap, short last line, indented first line, bullets); across a page break or a figure, only a sentence end starts a new one. Chunks never span paragraphs.
 - **Sentences across chunk breaks** (page break, skipped figure): the playback loop speaks the last phrase and the next chunk's first phrase as one utterance, highlights both and skips the page-change pause. Words hyphenated at a line or page break are rejoined for speech.
 - **Multi-line headings** are detected by font size (at least 1.15× body size) and merged when adjacent on the same page.

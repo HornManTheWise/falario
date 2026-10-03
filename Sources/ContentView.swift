@@ -4,7 +4,11 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var vm = PDFViewModel()
     @State private var showOutline = true
-    @AppStorage("showFigurePanel") private var showFigurePanel = true
+    @AppStorage("showFigures") private var showFigures = true
+    // Where the line being read is, to keep the figure card off it.
+    @State private var readingFrame: CGRect?
+    // Figures the user closed; they stay hidden until other figures come up.
+    @State private var hiddenFigureIDs: [Int] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,9 +61,9 @@ struct ContentView: View {
             if vm.hasFigures {
                 ToolbarItem(placement: .automatic) {
                     Button {
-                        withAnimation { showFigurePanel.toggle() }
+                        withAnimation { showFigures.toggle() }
                     } label: {
-                        Image(systemName: "sidebar.right")
+                        Image(systemName: showFigures ? "photo.fill" : "photo")
                     }
                     .help("Figures")
                 }
@@ -82,22 +86,56 @@ struct ContentView: View {
                 readingHighlight: vm.readingHighlight,
                 cursorHighlight: vm.cursorHighlight,
                 destination: vm.pendingDestination,
+                zoomToText: vm.zoomToText,
                 onClickedPage: { pageIndex, charIndex in
                     vm.handleClickOnPage(pageIndex: pageIndex, characterIndex: charIndex)
-                }
+                },
+                onReadingFrameChange: { readingFrame = $0 }
             )
             .onChange(of: vm.pendingDestination) { _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     vm.pendingDestination = nil
                 }
             }
-
-            // Stays open while the document has figures, so the PDF view
-            // doesn't rescale every time a paragraph with a figure starts.
-            if showFigurePanel && vm.hasFigures {
-                FigurePanelView(figures: vm.activeFigures)
-                    .frame(minWidth: 220, idealWidth: 340, maxWidth: 700)
+            .overlay {
+                GeometryReader { geometry in
+                    figureOverlay(in: geometry.size)
+                }
             }
+        }
+    }
+
+    private var visibleFigures: [FigureImage] {
+        guard showFigures else { return [] }
+        let figures = vm.activeFigures
+        return figures.map(\.id) == hiddenFigureIDs ? [] : figures
+    }
+
+    // Floating card in the larger space above or below the line being read.
+    @ViewBuilder
+    private func figureOverlay(in size: CGSize) -> some View {
+        let figures = visibleFigures
+        let spaceAbove = readingFrame.map { $0.minY } ?? 0
+        let spaceBelow = readingFrame.map { size.height - $0.maxY } ?? size.height
+        let atTop = spaceAbove > spaceBelow
+        let maxHeight = min(max((atTop ? spaceAbove : spaceBelow) - 24, 140), size.height * 0.6)
+        VStack {
+            if !atTop { Spacer(minLength: 0) }
+            if !figures.isEmpty {
+                FigureOverlayView(figures: figures) {
+                    hiddenFigureIDs = figures.map(\.id)
+                }
+                .frame(maxWidth: min(size.width * 0.6, 640), maxHeight: maxHeight)
+                .transition(.opacity)
+            }
+            if atTop { Spacer(minLength: 0) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .padding(12)
+        .animation(.easeInOut(duration: 0.2), value: figures.map(\.id))
+        .animation(.easeInOut(duration: 0.2), value: atTop)
+        .onChange(of: vm.activeFigures.map(\.id)) { ids in
+            if ids != hiddenFigureIDs { hiddenFigureIDs = [] }
         }
     }
 
