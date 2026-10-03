@@ -69,6 +69,13 @@ struct ControlBarView: View {
             }
 
             #if DEBUG
+            Button(action: vm.copyPageDiagnostics) {
+                Image(systemName: "ladybug")
+            }
+            .buttonStyle(.plain)
+            .disabled(vm.pdfDocument == nil)
+            .help(Text(verbatim: "Copy figure diagnostics for the current page"))
+
             if !vm.debugClickInfo.isEmpty {
                 Text(vm.debugClickInfo)
                     .font(.caption2).foregroundStyle(.red)
@@ -86,10 +93,39 @@ struct ControlBarView: View {
             .popover(isPresented: $showSettings, arrowEdge: .top) {
                 SettingsPopoverView(vm: vm)
             }
+
+            Text(verbatim: AppVersion.label)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .textSelection(.enabled)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
+}
+
+// MARK: - Version
+
+enum AppVersion {
+    // "1.0 (1) · 0ac13a6 · 03.10.2026 10:42": version, build number, git
+    // commit (embedded by a build script, "+" for uncommitted changes) and
+    // build time of the executable.
+    static let label: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        var parts = ["\(version) (\(build))"]
+        if let commit = info["FalarioCommit"] as? String, !commit.isEmpty {
+            parts.append(commit)
+        }
+        if let path = Bundle.main.executableURL?.path,
+           let built = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "dd.MM.yyyy HH:mm"
+            parts.append(formatter.string(from: built))
+        }
+        return parts.joined(separator: " · ")
+    }()
 }
 
 // MARK: - Settings Popover

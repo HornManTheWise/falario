@@ -12,6 +12,8 @@ The Xcode project is generated from `project.yml` by XcodeGen and is not committ
 
 Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, Swift 6 (strict concurrency: minimal), sandboxed (user-selected files read-only, outgoing network).
 
+`scripts/update.sh [branch]` pulls, builds (Debug, into `build/`) and replaces `/Applications/Falario.app`; that is the update path on the Mac. The bottom right of the control bar shows version, git commit (embedded into the built Info.plist by a post-build script; `+` means uncommitted changes) and build time, so it is clear which build is running. Debug builds have a ladybug button that copies a figure-detection report for the current chunk's page; ask the user for it when figure detection misbehaves on a PDF you cannot see.
+
 **Cloud sessions run on Linux: no Xcode and no macOS SDK, so the app cannot be built or run there.** Keep cloud changes small and focused, check AppKit/PDFKit/AVFoundation API usage carefully, and say clearly that a change is unbuilt. The user pulls, builds and tests on the Mac.
 
 ## Layout

@@ -334,6 +334,24 @@ final class PDFViewModel: ObservableObject {
         return image
     }
 
+    // Copies a report of how the current chunk's page is analysed, so a
+    // misdetected figure can be diagnosed without the PDF.
+    func copyPageDiagnostics() {
+        guard let doc = pdfDocument else { return }
+        let pageIndex = currentChunkIndex < chunks.count ? chunks[currentChunkIndex].pageIndex : 0
+        var report = "Falario \(AppVersion.label)\n"
+        report += TextExtractor.diagnostics(for: doc, pageIndex: pageIndex)
+        report += "Chunks on page:\n"
+        for (i, chunk) in chunks.enumerated() where chunk.pageIndex == pageIndex {
+            report += "  \(i) paragraph \(chunk.paragraphID)\(chunk.isHeading ? " heading" : ""): \(chunk.text.prefix(60))\n"
+        }
+        let figures = figuresByParagraph.values.flatMap { $0 }.filter { $0.pageIndex == pageIndex }
+        report += "Figures on page: " + figures.map { "\($0.kind) -> paragraph \($0.paragraphID)" }.joined(separator: ", ") + "\n"
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report, forType: .string)
+        debugClickInfo = "Diagnostics for page \(pageIndex + 1) copied"
+    }
+
     // MARK: - Click handling
 
     // Offset within the starting chunk (UTF-16) — set when the user clicks into

@@ -44,23 +44,7 @@ enum TextExtractor {
             let ns = fullPageText as NSString
 
             // Pass 1: non-empty lines with their position.
-            var lines: [PageLine] = []
-            var cursor = 0
-            for line in fullPageText.components(separatedBy: .newlines) {
-                let lineNS = line as NSString
-                let lineLen = lineNS.length
-                let lineStart = cursor
-                cursor += lineLen + 1
-
-                let leadingLen = leadingWhitespaceUTF16Length(lineNS)
-                let trailingLen = trailingWhitespaceUTF16Length(lineNS)
-                guard lineLen > leadingLen + trailingLen else { continue }
-                let contentRange = NSRange(location: lineStart + leadingLen,
-                                           length: lineLen - leadingLen - trailingLen)
-                lines.append(PageLine(range: contentRange,
-                                      text: ns.substring(with: contentRange),
-                                      rect: lineRect(page: page, range: contentRange)))
-            }
+            var lines = pageLines(page: page, text: fullPageText)
 
             // Pass 2: figures, tables and formulas; their text is not read.
             let pageFigures = FigureDetector.figures(
@@ -273,6 +257,64 @@ enum TextExtractor {
         // Short last line or indented first line.
         if metrics.fullWidth > 0 && previous.rect.width < metrics.fullWidth * 0.75 { return true }
         return line.rect.minX > previous.rect.minX + 6
+    }
+
+    // Non-empty, trimmed lines of the page text with their bounds.
+    static func pageLines(page: PDFPage, text: String) -> [PageLine] {
+        let ns = text as NSString
+        var lines: [PageLine] = []
+        var cursor = 0
+        for line in text.components(separatedBy: .newlines) {
+            let lineNS = line as NSString
+            let lineLen = lineNS.length
+            let lineStart = cursor
+            cursor += lineLen + 1
+
+            let leadingLen = leadingWhitespaceUTF16Length(lineNS)
+            let trailingLen = trailingWhitespaceUTF16Length(lineNS)
+            guard lineLen > leadingLen + trailingLen else { continue }
+            let contentRange = NSRange(location: lineStart + leadingLen,
+                                       length: lineLen - leadingLen - trailingLen)
+            lines.append(PageLine(range: contentRange,
+                                  text: ns.substring(with: contentRange),
+                                  rect: lineRect(page: page, range: contentRange)))
+        }
+        return lines
+    }
+
+    // Plain-text report of how a page is analysed, for tuning figure
+    // detection from a user's report. Graphic regions are not filtered for
+    // recurrence here (that needs the whole document).
+    static func diagnostics(for doc: PDFDocument, pageIndex: Int) -> String {
+        guard let page = doc.page(at: pageIndex) else { return "No page \(pageIndex + 1)\n" }
+        func fmt(_ r: CGRect) -> String {
+            r.isNull ? "null" : String(format: "x %.0f-%.0f y %.0f-%.0f", r.minX, r.maxX, r.minY, r.maxY)
+        }
+        var lines = pageLines(page: page, text: page.string ?? "")
+        let items = page.pageRef.map { PageGraphicsScanner.scan($0) } ?? []
+        let regions = FigureDetector.graphicRegions(on: page)
+        let figures = FigureDetector.figures(on: page, pageIndex: pageIndex, regions: regions,
+                                             lines: &lines, mathFontIndices: mathFontIndices(for: page))
+
+        var out = "Page \(pageIndex + 1)/\(doc.pageCount), media \(fmt(page.bounds(for: .mediaBox))), "
+            + "crop \(fmt(page.bounds(for: .cropBox))), rotation \(page.rotation)\n"
+        out += "Painted items: \(items.count), images: \(items.filter(\.isImage).count)\n"
+        out += "Graphic regions: \(regions.count)\n"
+        for r in regions {
+            out += "  \(fmt(r.rect)) images \(r.imageCount) h \(r.hLines) v \(r.vLines)\n"
+        }
+        out += "Figures: \(figures.count)\n"
+        for f in figures { out += "  \(f.kind) \(fmt(f.rect))\n" }
+        out += "Lines (F figure text, M formula, C caption, H heading): \(lines.count)\n"
+        for (i, line) in lines.enumerated() {
+            var flags = ""
+            if line.isFigureText { flags += "F" }
+            if line.isFormula { flags += "M" }
+            if isCaption(line.text) { flags += "C" }
+            if detectHeading(line.text) { flags += "H" }
+            out += "  \(i) [\(flags)] \(fmt(line.rect)) \(line.text.prefix(70))\n"
+        }
+        return out
     }
 
     // Bounds of a line from its first and last characters that have bounds.
