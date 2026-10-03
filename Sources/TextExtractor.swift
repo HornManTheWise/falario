@@ -12,6 +12,8 @@ struct TextChunk {
     // Paragraph the chunk belongs to. Chunks never span paragraphs; a heading
     // is a paragraph of its own. Figures are shown per paragraph.
     let paragraphID: Int
+    // The paragraph is a quotation; it gets a longer pause around it.
+    var isQuote = false
 }
 
 struct ExtractionResult {
@@ -219,7 +221,32 @@ enum TextExtractor {
             figures.append(f)
         }
         for i in figures.indices { figures[i].id = i }
+        markQuotations(&result)
         return ExtractionResult(chunks: result, figures: figures)
+    }
+
+    // A paragraph that opens with a quotation mark and closes one near its
+    // end (an attribution may follow) is a quotation.
+    static func markQuotations(_ chunks: inout [TextChunk]) {
+        let opening: Set<Character> = ["\"", "“", "„", "‟", "«", "»"]
+        let closing: Set<Character> = ["\"", "”", "“", "»", "«"]
+        var start = 0
+        while start < chunks.count {
+            var end = start
+            while end + 1 < chunks.count && chunks[end + 1].paragraphID == chunks[start].paragraphID {
+                end += 1
+            }
+            let head = chunks[start].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let tail = chunks[end].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            // The end of the paragraph, without the opening mark itself.
+            let ending: Substring = start == end ? head.dropFirst().suffix(60) : tail.suffix(60)
+            if !chunks[start].isHeading,
+               let first = head.first, opening.contains(first),
+               ending.contains(where: { closing.contains($0) }) {
+                for i in start...end { chunks[i].isQuote = true }
+            }
+            start = end + 1
+        }
     }
 
     // MARK: - Paragraphs
@@ -599,35 +626,62 @@ enum TextExtractor {
             if s < e { for i in s..<e { italic[i] = true } }
         }
 
+        // Quotation marks: a segment starts at an opening one and ends after
+        // a closing one, so the engine can pause around the quotation.
+        var opensQuote = [Bool](repeating: false, count: phraseLength)
+        var closesQuote = [Bool](repeating: false, count: phraseLength)
+        for k in 0..<phraseLength {
+            let index = phraseOffsetInChunk + k
+            guard quotationMarks.contains(ns.character(at: index)) else { continue }
+            let before: unichar? = index > 0 ? ns.character(at: index - 1) : nil
+            let after: unichar? = index + 1 < ns.length ? ns.character(at: index + 1) : nil
+            if opensQuotation(after: before) {
+                opensQuote[k] = true
+            } else if closesQuotation(before: after) {
+                closesQuote[k] = true
+            }
+        }
+
         var result: [SpeechSegment] = []
         var i = 0
         while i < phraseLength {
             let kind = italic[i]
             var j = i + 1
-            while j < phraseLength && italic[j] == kind { j += 1 }
+            while j < phraseLength && italic[j] == kind && !opensQuote[j] && !closesQuote[j - 1] { j += 1 }
             let segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
             let cleaned = cleanForSpeech(segText)
             if !cleaned.isEmpty {
-                result.append(SpeechSegment(text: cleaned, isItalic: kind))
+                result.append(SpeechSegment(text: cleaned, isItalic: kind,
+                                            pauseBefore: opensQuote[i], pauseAfter: closesQuote[j - 1]))
             }
             i = j
         }
         // Trim outer whitespace-only boundaries by stripping leading/trailing
         // from first/last segment so utterances don't start with bare spaces.
         if !result.isEmpty {
-            let first = result[0]
-            result[0] = SpeechSegment(
-                text: first.text.drop(while: { $0.isWhitespace }).description,
-                isItalic: first.isItalic
-            )
-            let last = result[result.count - 1]
-            result[result.count - 1] = SpeechSegment(
-                text: String(last.text.reversed().drop(while: { $0.isWhitespace }).reversed()),
-                isItalic: last.isItalic
-            )
+            result[0].text = result[0].text.drop(while: { $0.isWhitespace }).description
+            let lastIndex = result.count - 1
+            result[lastIndex].text = String(result[lastIndex].text.reversed().drop(while: { $0.isWhitespace }).reversed())
             result = result.filter { !$0.text.isEmpty }
         }
         return result
+    }
+
+    // Double quotation marks of any style: " “ ” „ ‟ « ».
+    private static let quotationMarks: Set<unichar> = [0x22, 0x201C, 0x201D, 0x201E, 0x201F, 0xAB, 0xBB]
+
+    // Whether a quotation mark is opening or closing depends on its
+    // neighbours, not its shape (German „…“ closes with “).
+    private static func opensQuotation(after unit: unichar?) -> Bool {
+        guard let unit else { return true }
+        guard let scalar = Unicode.Scalar(unit) else { return false }
+        return Character(scalar).isWhitespace || "([{–—/".unicodeScalars.contains(scalar)
+    }
+
+    private static func closesQuotation(before unit: unichar?) -> Bool {
+        guard let unit else { return true }
+        guard let scalar = Unicode.Scalar(unit) else { return false }
+        return Character(scalar).isWhitespace || ".,;:!?)]}–—".unicodeScalars.contains(scalar)
     }
 
     // Collapse whitespace and strip zero-width chars, but preserve leading and
@@ -672,10 +726,15 @@ enum TextExtractor {
         }
         let separator = hyphenated ? "" : " "
         var result = Array(first.dropLast())
-        if last.isItalic == head.isItalic {
-            result.append(SpeechSegment(text: lastText + separator + head.text, isItalic: last.isItalic))
+        if last.isItalic == head.isItalic && !last.pauseAfter && !head.pauseBefore {
+            var merged = last
+            merged.text = lastText + separator + head.text
+            merged.pauseAfter = head.pauseAfter
+            result.append(merged)
         } else {
-            result.append(SpeechSegment(text: lastText + separator, isItalic: last.isItalic))
+            var trimmed = last
+            trimmed.text = lastText + separator
+            result.append(trimmed)
             result.append(head)
         }
         return result + second.dropFirst()

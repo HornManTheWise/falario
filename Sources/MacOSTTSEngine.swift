@@ -7,6 +7,8 @@ final class MacOSTTSEngine: NSObject, TTSEngine {
     private var continuation: CheckedContinuation<Void, Never>?
     private var pendingUtterances: [AVSpeechUtterance] = []
     var voiceIdentifier: String?
+    // Around a quotation inside a sentence.
+    private static let quotePause: TimeInterval = 0.15
 
     override init() {
         super.init()
@@ -34,6 +36,8 @@ final class MacOSTTSEngine: NSObject, TTSEngine {
             } else {
                 u.pitchMultiplier = 1.0
             }
+            if seg.pauseBefore { u.preUtteranceDelay += Self.quotePause }
+            if seg.pauseAfter { u.postUtteranceDelay += Self.quotePause }
             return u
         }
 

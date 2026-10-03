@@ -24,6 +24,10 @@ final class PDFViewModel: ObservableObject {
     @Published var speed: Double = 1.0 {
         didSet { UserDefaults.standard.set(speed, forKey: "speed") }
     }
+    // Silence between paragraphs, in seconds; quotations get a bit more.
+    @Published var paragraphPause: Double = 0.4 {
+        didSet { UserDefaults.standard.set(paragraphPause, forKey: "paragraphPause") }
+    }
     // Zoom so the text column fills the view width and follow the reading.
     @Published var zoomToText: Bool = false {
         didSet { UserDefaults.standard.set(zoomToText, forKey: "zoomToText") }
@@ -93,6 +97,7 @@ final class PDFViewModel: ObservableObject {
         let defaults = UserDefaults.standard
         if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
         zoomToText = defaults.bool(forKey: "zoomToText")
+        if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
         if let raw = defaults.string(forKey: "engineType"),
            let engine = EngineType(rawValue: raw) { engineType = engine }
@@ -461,12 +466,6 @@ final class PDFViewModel: ObservableObject {
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
-
-                if chunk.isHeading && currentChunkIndex > 0 {
-                    try? await Task.sleep(for: .milliseconds(500))
-                    if Task.isCancelled { break }
-                }
-
                 let phrases = TextExtractor.splitPhrases(chunk.text)
                 let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
                 let skipCount = spokenAhead
@@ -525,13 +524,12 @@ final class PDFViewModel: ObservableObject {
 
                 if Task.isCancelled { break }
 
-                if chunk.isHeading {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    if Task.isCancelled { break }
-                }
-
-                if let next = nextChunk, next.pageIndex != chunk.pageIndex, !runsOn {
-                    try? await Task.sleep(for: .milliseconds(250))
+                if let next = nextChunk, !runsOn {
+                    let gap = silence(after: chunk, before: next)
+                    if gap > 0 {
+                        try? await Task.sleep(for: .milliseconds(Int(gap * 1000)))
+                        if Task.isCancelled { break }
+                    }
                 }
 
                 currentChunkIndex += 1
@@ -541,6 +539,21 @@ final class PDFViewModel: ObservableObject {
                 isPlaying = false
             }
         }
+    }
+
+    // Silence between two chunks, in seconds: the paragraph pause (longer
+    // around quotations), at least a moment around headings and at a page
+    // change.
+    private func silence(after chunk: TextChunk, before next: TextChunk) -> Double {
+        var seconds = 0.0
+        if chunk.paragraphID != next.paragraphID {
+            seconds = paragraphPause
+            if chunk.isQuote || next.isQuote { seconds += 0.4 }
+        }
+        if chunk.isHeading { seconds = max(seconds, 0.4) }
+        if next.isHeading { seconds = max(seconds, 0.5) }
+        if chunk.pageIndex != next.pageIndex { seconds = max(seconds, 0.25) }
+        return seconds
     }
 
     // The sentence continues in the next chunk: same paragraph and no

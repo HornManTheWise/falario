@@ -61,6 +61,19 @@ struct ControlBarView: View {
                     .foregroundStyle(.secondary)
             }
 
+            // Pause between paragraphs
+            HStack(spacing: 6) {
+                Image(systemName: "paragraphsign")
+                    .foregroundStyle(.secondary).font(.caption)
+                Slider(value: $vm.paragraphPause, in: 0...2, step: 0.1)
+                    .frame(width: 80)
+                Text(String(format: "%.1f s", vm.paragraphPause))
+                    .monospacedDigit().font(.caption)
+                    .frame(width: 34, alignment: .leading)
+                    .foregroundStyle(.secondary)
+            }
+            .help("Pause between paragraphs")
+
             Spacer()
 
             // Progress

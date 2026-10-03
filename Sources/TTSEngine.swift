@@ -4,8 +4,12 @@ import Foundation
 // MARK: - Protocol
 
 struct SpeechSegment {
-    let text: String
-    let isItalic: Bool
+    var text: String
+    var isItalic: Bool
+    // A quotation opens at the start / closes at the end of this segment;
+    // engines that can pause per segment add a short pause there.
+    var pauseBefore = false
+    var pauseAfter = false
 }
 
 @MainActor
