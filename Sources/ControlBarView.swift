@@ -107,9 +107,9 @@ struct ControlBarView: View {
 // MARK: - Version
 
 enum AppVersion {
-    // "1.0 (1) · 0ac13a6 · 03.10.2026 10:42": version, build number, git
-    // commit (embedded by a build script, "+" for uncommitted changes) and
-    // build time of the executable.
+    // "0.1 (5) · 0ac13a6 · 03.10.2026 10:42": version, build number (commit
+    // count) and git commit (both embedded by a build script, "+" for
+    // uncommitted changes), and build time of the executable.
     static let label: String = {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"

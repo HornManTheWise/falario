@@ -26,7 +26,7 @@ targets:
       properties:
         CFBundleName: Falario
         CFBundleDisplayName: Falario
-        CFBundleShortVersionString: "1.0"
+        CFBundleShortVersionString: "0.1"
         CFBundleVersion: "1"
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de, fr, it, pt-PT]
@@ -48,13 +48,16 @@ targets:
         # The commit script below reads .git and edits the built Info.plist.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     postBuildScripts:
-      - name: Embed Git Commit
+      # Build number = number of commits; FalarioCommit = short hash.
+      - name: Embed Git Version
         basedOnDependencyAnalysis: false
         inputFiles:
           - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
           commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
           if ! git -C "$SRCROOT" diff --quiet HEAD -- 2>/dev/null; then commit="$commit+"; fi
+          count=$(git -C "$SRCROOT" rev-list --count HEAD 2>/dev/null || echo 1)
           plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $count" "$plist"
           /usr/libexec/PlistBuddy -c "Delete :FalarioCommit" "$plist" >/dev/null 2>&1 || true
           /usr/libexec/PlistBuddy -c "Add :FalarioCommit string $commit" "$plist"
