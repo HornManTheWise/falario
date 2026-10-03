@@ -1,0 +1,46 @@
+# Falario roadmap
+
+Versions: 0.x while in development; the minor number goes up when a set of features is done. 1.0 is the first public release. Build numbers (commit count) and the commit are shown bottom right in the app.
+
+## 0.1 – Reading PDFs aloud (done)
+
+- PDF viewer, macOS voices, phrase highlighting, click to start, outline
+- Text extraction: headings, paragraphs, captions, italics, running headers
+- Figures, tables and formulas: not read, shown in a floating card
+- Pauses: paragraphs, chapters, quotations; sentences across page breaks
+- Zoom to text, media keys, Now Playing, Touch Bar
+- Local Kokoro voices (English, French, Italian, Spanish, Portuguese)
+- Problem reports to GitHub, version label, update script
+
+## 0.2 – Everyday use (current)
+
+- [x] Resume where you left off, per PDF
+- [x] Sleep timer: 15–60 minutes or end of chapter
+- [x] Keyboard shortcuts: [ ] speed, Z zoom
+- [x] Skip citations such as [12] or (Smith, 2020)
+
+## 0.3 – Better listening for study texts
+
+- [ ] Pronunciation dictionary (abbreviations, units such as kN or MPa)
+- [ ] Word-by-word highlighting (macOS voices)
+- [ ] Footnotes: skip, or read at the end of the paragraph
+
+## 0.4 – Voices for every language and Mac
+
+- [ ] Piper voices (German and more) via sherpa-onnx
+- [ ] Device evaluation: chip, RAM and a short benchmark recommend the best voice per language
+- [ ] Model management: overview, sizes, removal
+
+## 0.5 – More
+
+- [ ] Export a chapter as audio (M4A)
+- [ ] Chatterbox (MLX, Apple Silicon) as the top voice tier
+
+## 0.9 – Ready to publish
+
+- [ ] Automatic builds (GitHub Actions)
+- [ ] Signing and notarisation
+- [ ] Automatic updates (Sparkle)
+- [ ] README, GPL-3.0 licence, public feedback repository
+
+## 1.0 – First public release

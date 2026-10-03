@@ -46,7 +46,10 @@ struct ControlBarView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.leading, 6)
+                .keyboardShortcut("z", modifiers: [])
                 .help("Zoom to Text")
+
+                sleepTimerMenu
             }
 
             Divider().frame(height: 28)
@@ -57,6 +60,16 @@ struct ControlBarView: View {
                     .foregroundStyle(.secondary).font(.caption)
                 Slider(value: $vm.speed, in: 0.5...2.0, step: 0.25)
                     .frame(width: 100)
+                    .background {
+                        // Keyboard shortcuts: [ slower, ] faster.
+                        Button { vm.speed = max(0.5, vm.speed - 0.25) } label: { EmptyView() }
+                            .keyboardShortcut("[", modifiers: [])
+                            .opacity(0)
+                        Button { vm.speed = min(2.0, vm.speed + 0.25) } label: { EmptyView() }
+                            .keyboardShortcut("]", modifiers: [])
+                            .opacity(0)
+                    }
+                    .help("Speed (keys [ and ])")
                 Text(String(format: "%.2gx", vm.speed))
                     .monospacedDigit().font(.caption)
                     .frame(width: 28, alignment: .leading)
@@ -154,6 +167,42 @@ enum AppVersion {
     }()
 }
 
+extension ControlBarView {
+    // Stops reading after a set time or at the end of the chapter; shows the
+    // time left while running.
+    var sleepTimerMenu: some View {
+        HStack(spacing: 4) {
+            Menu {
+                Picker("Sleep Timer", selection: $vm.sleepTimer) {
+                    Text("Off").tag(SleepTimer.off)
+                    Text("End of Chapter").tag(SleepTimer.endOfChapter)
+                    ForEach([15, 30, 45, 60], id: \.self) { minutes in
+                        Text("\(minutes) Minutes").tag(SleepTimer.minutes(minutes))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Image(systemName: vm.sleepTimer == .off ? "moon" : "moon.fill")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Sleep Timer")
+
+            if let deadline = vm.sleepDeadline {
+                Text(deadline, style: .timer)
+                    .font(.caption).monospacedDigit()
+                    .foregroundStyle(.secondary)
+            } else if vm.sleepTimer == .endOfChapter {
+                Text("End of Chapter")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.leading, 6)
+    }
+}
+
 // MARK: - Settings Popover
 
 struct SettingsPopoverView: View {
@@ -177,6 +226,7 @@ struct SettingsPopoverView: View {
             }
 
             Toggle("Read chapter numbers", isOn: $vm.readChapterNumbers)
+            Toggle("Skip citations such as [12] or (Smith, 2020)", isOn: $vm.skipCitations)
 
             Group {
                 Divider()

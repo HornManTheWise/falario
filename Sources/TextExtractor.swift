@@ -717,6 +717,17 @@ enum TextExtractor {
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
     }
 
+    // Leaves out citations: numeric "[12]", "[3, 5–7]" and author–year
+    // "(Smith, 2020)", "(see Müller et al. 2019, p. 4)". Parentheses without
+    // a year or starting in lower case ("(founded in 1990)") stay.
+    static func removingCitations(_ text: String) -> String {
+        let numeric = #"\s?\[\d+(?:\s*[,;–-]\s*\d+)*\]"#
+        let authorYear = #"\s?\((?:(?:see|cf\.|vgl\.|siehe|e\.g\.)\s+)?\p{Lu}[^()]{0,80}?\b(?:1[5-9]|20)\d{2}[a-z]?\b[^()]{0,40}\)"#
+        return text
+            .replacingOccurrences(of: numeric, with: "", options: .regularExpression)
+            .replacingOccurrences(of: authorYear, with: "", options: .regularExpression)
+    }
+
     static func normalizeForSpeech(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{00AD}", with: "")
             .replacingOccurrences(of: "\u{200B}", with: "")

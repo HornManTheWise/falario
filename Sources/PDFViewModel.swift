@@ -13,6 +13,7 @@ final class PDFViewModel: ObservableObject {
             updateReadingHighlight()
             updateActiveFigures()
             updateNowPlaying()
+            saveReadingPosition()
         }
     }
     // Figures, tables and formulas of the paragraph being read.
@@ -36,6 +37,21 @@ final class PDFViewModel: ObservableObject {
     @Published var paragraphPause: Double = 0.4 {
         didSet { UserDefaults.standard.set(paragraphPause, forKey: "paragraphPause") }
     }
+    // Leave out citations such as "[12]" or "(Smith, 2020)"; on by default.
+    @Published var skipCitations: Bool = true {
+        didSet { UserDefaults.standard.set(skipCitations, forKey: "skipCitations") }
+    }
+    // Stops playback after a while or at the end of the chapter.
+    @Published var sleepTimer: SleepTimer = .off {
+        didSet {
+            if case .minutes(let minutes) = sleepTimer {
+                sleepDeadline = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            } else {
+                sleepDeadline = nil
+            }
+        }
+    }
+    @Published private(set) var sleepDeadline: Date?
     // Read "1.1" in "1.1 Complex projects"; off by default.
     @Published var readChapterNumbers: Bool = false {
         didSet { UserDefaults.standard.set(readChapterNumbers, forKey: "readChapterNumbers") }
@@ -115,6 +131,8 @@ final class PDFViewModel: ObservableObject {
         return voices.contains(kokoroVoice) ? kokoroVoice : (voices.first ?? KokoroVoice.defaultCode)
     }
     private var activeScopedURL: URL?
+    // File of the open document, key for its saved reading position.
+    private var documentPath: String?
     private var figuresByParagraph: [Int: [PageFigure]] = [:]
     private var figureImageCache: [Int: NSImage] = [:]
 
@@ -126,6 +144,9 @@ final class PDFViewModel: ObservableObject {
         if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
         zoomToText = defaults.bool(forKey: "zoomToText")
         readChapterNumbers = defaults.bool(forKey: "readChapterNumbers")
+        if defaults.object(forKey: "skipCitations") != nil {
+            skipCitations = defaults.bool(forKey: "skipCitations")
+        }
         if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
         if let raw = defaults.string(forKey: "engineType"),
@@ -147,6 +168,33 @@ final class PDFViewModel: ObservableObject {
 
         loadRecents()
         nowPlaying = NowPlaying(vm: self)
+    }
+
+    // MARK: - Reading position
+
+    private var keepSavedPosition = false
+    private static let positionsKey = "readingPositions"
+
+    // Page and character offset of the current chunk, per file. Offsets
+    // survive changes to how chunks are cut, unlike chunk indices.
+    private func saveReadingPosition() {
+        guard !keepSavedPosition, let path = documentPath, currentChunkIndex < chunks.count else { return }
+        let chunk = chunks[currentChunkIndex]
+        var positions = UserDefaults.standard.dictionary(forKey: Self.positionsKey) as? [String: [Int]] ?? [:]
+        positions[path] = [chunk.pageIndex, chunk.rangeInPage.location]
+        UserDefaults.standard.set(positions, forKey: Self.positionsKey)
+    }
+
+    private func restoreReadingPosition() {
+        guard let path = documentPath,
+              let saved = (UserDefaults.standard.dictionary(forKey: Self.positionsKey) as? [String: [Int]])?[path],
+              saved.count == 2 else { return }
+        let page = saved[0], offset = saved[1]
+        // The chunk at or just before the saved spot.
+        guard let index = chunks.lastIndex(where: {
+            $0.pageIndex < page || ($0.pageIndex == page && $0.rangeInPage.location <= offset)
+        }), index > 0 else { return }
+        currentChunkIndex = index
     }
 
     // Shows the document and the chapter being read; only touches the
@@ -250,6 +298,7 @@ final class PDFViewModel: ObservableObject {
     private func loadPDF(from url: URL) {
         guard let doc = PDFDocument(url: url) else { return }
         stop()
+        documentPath = nil
         Self.stripInternalGoToLinks(doc)
         pdfDocument = doc
         fileName = url.deletingPathExtension().lastPathComponent
@@ -276,6 +325,8 @@ final class PDFViewModel: ObservableObject {
                 self.chunks = extraction.chunks
                 self.figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
                 self.hasFigures = !extraction.figures.isEmpty
+                self.documentPath = url.path
+                self.restoreReadingPosition()
                 self.updateActiveFigures()
             }
         }
@@ -574,11 +625,12 @@ final class PDFViewModel: ObservableObject {
                         }
                         spokenAhead = 1
                     }
+                    segments = speech(segments)
                     readingHighlight = highlight
                     let nextFirst = nextChunk.flatMap { speakablePhrases(of: $0).first }
                     if let upcoming = Self.upcomingSegments(after: index, of: phrases, in: chunk,
                                                             next: nextChunk, nextFirst: nextFirst, runsOn: runsOn) {
-                        activeEngine.prefetch(segments: upcoming, speed: speed)
+                        activeEngine.prefetch(segments: speech(upcoming), speed: speed)
                     }
 
                     do {
@@ -597,6 +649,14 @@ final class PDFViewModel: ObservableObject {
                 }
 
                 if Task.isCancelled { break }
+
+                if sleepTimerElapsed(before: nextChunk, runsOn: runsOn) {
+                    sleepTimer = .off
+                    isPlaying = false
+                    playTask = nil
+                    currentChunkIndex += 1
+                    return
+                }
 
                 if let next = nextChunk, !runsOn {
                     let gap = silence(after: chunk, before: next)
@@ -632,6 +692,32 @@ final class PDFViewModel: ObservableObject {
         }
         if chunk.pageIndex != next.pageIndex { seconds = max(seconds, 0.25) }
         return seconds
+    }
+
+    // Text as spoken: citations left out when chosen. Applied to both the
+    // phrase and its prefetch, so the prepared audio matches.
+    private func speech(_ segments: [SpeechSegment]) -> [SpeechSegment] {
+        guard skipCitations else { return segments }
+        return segments.compactMap { segment in
+            var segment = segment
+            segment.text = TextExtractor.removingCitations(segment.text)
+            return segment.text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : segment
+        }
+    }
+
+    // Time is up, or the next chunk opens a new chapter. Checked between
+    // chunks, never in the middle of a sentence.
+    private func sleepTimerElapsed(before next: TextChunk?, runsOn: Bool) -> Bool {
+        guard !runsOn else { return false }
+        switch sleepTimer {
+        case .off:
+            return false
+        case .minutes:
+            return sleepDeadline.map { Date() >= $0 } ?? false
+        case .endOfChapter:
+            guard let next, next.isHeading else { return false }
+            return TextExtractor.headingLevel(next.text) <= 1
+        }
     }
 
     private typealias Phrase = (phrase: String, offset: Int, length: Int)
@@ -697,7 +783,10 @@ final class PDFViewModel: ObservableObject {
 
     func stop() {
         pause()
+        // Stop rewinds to the start; the saved position stays.
+        keepSavedPosition = true
         currentChunkIndex = 0
+        keepSavedPosition = false
         cursorHighlight = nil
     }
 
@@ -718,6 +807,12 @@ final class PDFViewModel: ObservableObject {
         jumpTo(index: currentChunkIndex - 1)
     }
 
+}
+
+enum SleepTimer: Hashable {
+    case off
+    case endOfChapter
+    case minutes(Int)
 }
 
 struct FigureImage: Identifiable {
