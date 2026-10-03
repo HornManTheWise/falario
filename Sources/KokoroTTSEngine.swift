@@ -2,7 +2,8 @@ import AVFoundation
 import Foundation
 @preconcurrency import SherpaOnnx
 
-// Kokoro v1.0 running locally through sherpa-onnx (ONNX Runtime, CPU).
+// Kokoro v1.0 (full precision) running locally through sherpa-onnx (ONNX
+// Runtime, CPU).
 // Audio is generated on a background queue; the next phrase is prefetched
 // while the current one plays, so there is no gap between phrases.
 @MainActor

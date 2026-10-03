@@ -1,6 +1,7 @@
 import Foundation
 
-// The Kokoro voice model (sherpa-onnx int8 build of Kokoro v1.0, 54 voices).
+// The Kokoro voice model (sherpa-onnx build of Kokoro v1.0, 54 voices, full
+// precision: the int8 build sounds muffled with a high-pitched hiss).
 // Downloaded once into Application Support and extracted there; nothing
 // leaves the Mac when it speaks.
 @MainActor
@@ -14,9 +15,11 @@ final class KokoroModel: ObservableObject {
     }
 
     static let archiveURL = URL(string:
-        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2")!
-    static let downloadBytes: Int64 = 132_303_094
-    private static let folderName = "kokoro-int8-multi-lang-v1_0"
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2")!
+    static let downloadBytes: Int64 = 349_906_910
+    private static let folderName = "kokoro-multi-lang-v1_0"
+    // Earlier builds used the int8 model; it is deleted to free the space.
+    private static let obsoleteFolders = ["kokoro-int8-multi-lang-v1_0"]
 
     @Published private(set) var state: State = .notInstalled
     // Lives as long as the app (owned by PDFViewModel), so closures capture it strongly.
@@ -30,10 +33,13 @@ final class KokoroModel: ObservableObject {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         modelsDirectory = support.appendingPathComponent("Falario/Models", isDirectory: true)
         directory = modelsDirectory.appendingPathComponent(Self.folderName, isDirectory: true)
+        for folder in Self.obsoleteFolders {
+            try? FileManager.default.removeItem(at: modelsDirectory.appendingPathComponent(folder, isDirectory: true))
+        }
         state = isComplete ? .installed : .notInstalled
     }
 
-    var modelFile: URL { directory.appendingPathComponent("model.int8.onnx") }
+    var modelFile: URL { directory.appendingPathComponent("model.onnx") }
     var voicesFile: URL { directory.appendingPathComponent("voices.bin") }
     var tokensFile: URL { directory.appendingPathComponent("tokens.txt") }
     var lexiconFile: URL { directory.appendingPathComponent("lexicon-us-en.txt") }

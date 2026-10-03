@@ -33,8 +33,8 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 | `Sources/FigureOverlayView.swift` | Floating card with the figures of the paragraph being read; `ContentView` puts it in the larger space above or below the line being read |
 | `Sources/TTSEngine.swift` | `TTSEngine` protocol, `SpeechSegment`, voice list and quality tiers |
 | `Sources/MacOSTTSEngine.swift` | `AVSpeechSynthesizer` engine; italic segments get a slight pitch lift and short pauses |
-| `Sources/KokoroTTSEngine.swift` | Local Kokoro v1.0 via sherpa-onnx (int8, CPU): generation on a serial queue, prefetch of the next phrase, `AVAudioEngine` playback, voice list |
-| `Sources/KokoroModel.swift` | Kokoro model download (sherpa-onnx release archive, 132 MB) into Application Support, extraction with `/usr/bin/tar`, removal |
+| `Sources/KokoroTTSEngine.swift` | Local Kokoro v1.0 via sherpa-onnx (full precision, CPU): generation on a serial queue, prefetch of the next phrase, `AVAudioEngine` playback, voice list |
+| `Sources/KokoroModel.swift` | Kokoro model download (sherpa-onnx release archive `kokoro-multi-lang-v1_0`, 350 MB; the int8 build sounds muffled with a high-pitched hiss, so it is not used) into Application Support, extraction with `/usr/bin/tar`, removal |
 | `Resources/Localizable.xcstrings` | UI translations |
 
 ## Conventions and gotchas
