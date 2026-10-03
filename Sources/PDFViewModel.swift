@@ -22,7 +22,12 @@ final class PDFViewModel: ObservableObject {
     @Published var cursorHighlight: PDFSelection?
     @Published var pendingDestination: PDFDestination?
     @Published var isPlaying: Bool = false {
-        didSet { if oldValue != isPlaying { updateNowPlaying() } }
+        didSet {
+            if oldValue != isPlaying {
+                updateNowPlaying()
+                readerTouchBar.update()
+            }
+        }
     }
     @Published var speed: Double = 1.0 {
         didSet { UserDefaults.standard.set(speed, forKey: "speed") }
@@ -37,7 +42,10 @@ final class PDFViewModel: ObservableObject {
     }
     // Zoom so the text column fills the view width and follow the reading.
     @Published var zoomToText: Bool = false {
-        didSet { UserDefaults.standard.set(zoomToText, forKey: "zoomToText") }
+        didSet {
+            UserDefaults.standard.set(zoomToText, forKey: "zoomToText")
+            readerTouchBar.update()
+        }
     }
     @Published var fileName: String = "Falario"
     @Published var debugClickInfo: String = ""
@@ -88,6 +96,7 @@ final class PDFViewModel: ObservableObject {
     private var playTask: Task<Void, Never>?
     // Media keys, headphones, Control Centre and Touch Bar playback controls.
     private var nowPlaying: NowPlaying?
+    lazy var readerTouchBar = ReaderTouchBar(vm: self)
     // Last state shown, to skip identical updates.
     private var nowPlayingShown: String?
 
