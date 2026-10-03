@@ -9,17 +9,61 @@ final class PDFViewModel: ObservableObject {
     @Published var pdfDocument: PDFDocument?
     @Published var chunks: [TextChunk] = []
     @Published var currentChunkIndex: Int = 0 {
-        didSet { updateReadingHighlight() }
+        didSet {
+            updateReadingHighlight()
+            updateActiveFigures()
+            updateNowPlaying()
+            saveReadingPosition()
+        }
     }
+    // Figures, tables and formulas of the paragraph being read.
+    @Published private(set) var activeFigures: [FigureImage] = []
+    @Published private(set) var hasFigures = false
     @Published var readingHighlight: PDFSelection?
     @Published var cursorHighlight: PDFSelection?
     @Published var pendingDestination: PDFDestination?
-    @Published var isPlaying: Bool = false
+    @Published var isPlaying: Bool = false {
+        didSet {
+            if oldValue != isPlaying {
+                updateNowPlaying()
+                readerTouchBar.update()
+            }
+        }
+    }
     @Published var speed: Double = 1.0 {
         didSet { UserDefaults.standard.set(speed, forKey: "speed") }
     }
+    // Silence between paragraphs, in seconds; quotations get a bit more.
+    @Published var paragraphPause: Double = 0.4 {
+        didSet { UserDefaults.standard.set(paragraphPause, forKey: "paragraphPause") }
+    }
+    // Leave out citations such as "[12]" or "(Smith, 2020)"; on by default.
+    @Published var skipCitations: Bool = true {
+        didSet { UserDefaults.standard.set(skipCitations, forKey: "skipCitations") }
+    }
+    // Stops playback after a while or at the end of the chapter.
+    @Published var sleepTimer: SleepTimer = .off {
+        didSet {
+            if case .minutes(let minutes) = sleepTimer {
+                sleepDeadline = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            } else {
+                sleepDeadline = nil
+            }
+        }
+    }
+    @Published private(set) var sleepDeadline: Date?
+    // Read "1.1" in "1.1 Complex projects"; off by default.
+    @Published var readChapterNumbers: Bool = false {
+        didSet { UserDefaults.standard.set(readChapterNumbers, forKey: "readChapterNumbers") }
+    }
+    // Zoom so the text column fills the view width and follow the reading.
+    @Published var zoomToText: Bool = false {
+        didSet {
+            UserDefaults.standard.set(zoomToText, forKey: "zoomToText")
+            readerTouchBar.update()
+        }
+    }
     @Published var fileName: String = "Falario"
-    @Published var serverReachable: Bool = false
     @Published var debugClickInfo: String = ""
     @Published var errorMessage: String?
 
@@ -41,19 +85,13 @@ final class PDFViewModel: ObservableObject {
     @Published var engineType: EngineType = .macOS {
         didSet {
             UserDefaults.standard.set(engineType.rawValue, forKey: "engineType")
-            if oldValue != engineType {
-                stopAllEngines()
-                if engineType == .kokoro { Task { await refreshKokoroVoices() } }
-            }
+            if oldValue != engineType { stopAllEngines() }
         }
     }
-    @Published var kokoroVoices: [String] = []
     @Published var recentPDFs: [RecentPDF] = []
-    @Published var kokoroVoice: String = "af_sky" {
-        didSet {
-            UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice")
-            kokoroEngine.voice = kokoroVoice
-        }
+    // Chosen Kokoro voice; a language without it falls back to its first voice.
+    @Published var kokoroVoice: String = KokoroVoice.defaultCode {
+        didSet { UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice") }
     }
 
     var effectiveLanguage: String? { manualLanguage ?? detectedLanguage }
@@ -69,10 +107,34 @@ final class PDFViewModel: ObservableObject {
     }
 
     let macOSEngine = MacOSTTSEngine()
-    let kokoroEngine = KokoroTTSEngine()
+    let kokoroModel = KokoroModel()
+    lazy var kokoroEngine = KokoroTTSEngine(model: kokoroModel)
     private var playTask: Task<Void, Never>?
-    private var activeEngine: TTSEngine { engineType == .macOS ? macOSEngine : kokoroEngine }
+    // Media keys, headphones, Control Centre and Touch Bar playback controls.
+    private var nowPlaying: NowPlaying?
+    lazy var readerTouchBar = ReaderTouchBar(vm: self)
+    // Last state shown, to skip identical updates.
+    private var nowPlayingShown: String?
+
+    // Kokoro when chosen, installed and able to speak the document's
+    // language; otherwise the macOS voices.
+    var usesKokoro: Bool {
+        engineType == .kokoro && kokoroModel.state == .installed
+            && KokoroTTSEngine.supports(effectiveLanguage ?? "en")
+    }
+    private var activeEngine: TTSEngine { usesKokoro ? kokoroEngine : macOSEngine }
+
+    // Kokoro voices for the document's language and the one in use.
+    var kokoroVoicesForLanguage: [String] { KokoroVoice.voices(for: effectiveLanguage) }
+    var effectiveKokoroVoice: String {
+        let voices = kokoroVoicesForLanguage
+        return voices.contains(kokoroVoice) ? kokoroVoice : (voices.first ?? KokoroVoice.defaultCode)
+    }
     private var activeScopedURL: URL?
+    // File of the open document, key for its saved reading position.
+    private var documentPath: String?
+    private var figuresByParagraph: [Int: [PageFigure]] = [:]
+    private var figureImageCache: [Int: NSImage] = [:]
 
     init() {
         allVoices = VoiceInfo.loadAll()
@@ -80,6 +142,12 @@ final class PDFViewModel: ObservableObject {
 
         let defaults = UserDefaults.standard
         if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
+        zoomToText = defaults.bool(forKey: "zoomToText")
+        readChapterNumbers = defaults.bool(forKey: "readChapterNumbers")
+        if defaults.object(forKey: "skipCitations") != nil {
+            skipCitations = defaults.bool(forKey: "skipCitations")
+        }
+        if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
         if let raw = defaults.string(forKey: "engineType"),
            let engine = EngineType(rawValue: raw) { engineType = engine }
@@ -93,22 +161,61 @@ final class PDFViewModel: ObservableObject {
 
         macOSEngine.voiceIdentifier = selectedVoiceID
 
-        if let savedKokoroVoice = defaults.string(forKey: "kokoroVoice") {
+        if let savedKokoroVoice = defaults.string(forKey: "kokoroVoice"),
+           KokoroVoice.codes.contains(savedKokoroVoice) {
             kokoroVoice = savedKokoroVoice
         }
-        kokoroEngine.voice = kokoroVoice
 
         loadRecents()
-
-        Task { await monitorServerHealth() }
+        nowPlaying = NowPlaying(vm: self)
     }
 
-    func refreshKokoroVoices() async {
-        let voices = await kokoroEngine.fetchAvailableVoices()
-        kokoroVoices = voices
-        if !voices.isEmpty, !voices.contains(kokoroVoice) {
-            kokoroVoice = voices.first ?? kokoroVoice
+    // MARK: - Reading position
+
+    private var keepSavedPosition = false
+    private static let positionsKey = "readingPositions"
+
+    // Page and character offset of the current chunk, per file. Offsets
+    // survive changes to how chunks are cut, unlike chunk indices.
+    private func saveReadingPosition() {
+        guard !keepSavedPosition, let path = documentPath, currentChunkIndex < chunks.count else { return }
+        let chunk = chunks[currentChunkIndex]
+        var positions = UserDefaults.standard.dictionary(forKey: Self.positionsKey) as? [String: [Int]] ?? [:]
+        positions[path] = [chunk.pageIndex, chunk.rangeInPage.location]
+        UserDefaults.standard.set(positions, forKey: Self.positionsKey)
+    }
+
+    private func restoreReadingPosition() {
+        guard let path = documentPath,
+              let saved = (UserDefaults.standard.dictionary(forKey: Self.positionsKey) as? [String: [Int]])?[path],
+              saved.count == 2 else { return }
+        let page = saved[0], offset = saved[1]
+        // The chunk at or just before the saved spot.
+        guard let index = chunks.lastIndex(where: {
+            $0.pageIndex < page || ($0.pageIndex == page && $0.rangeInPage.location <= offset)
+        }), index > 0 else { return }
+        currentChunkIndex = index
+    }
+
+    // Shows the document and the chapter being read; only touches the
+    // system when something changed.
+    private func updateNowPlaying() {
+        guard let nowPlaying else { return }
+        var chapter: String?
+        if currentChunkIndex < chunks.count,
+           let heading = chunks[...currentChunkIndex].last(where: \.isHeading) {
+            chapter = TextExtractor.normalizeForSpeech(heading.text)
         }
+        let shown = "\(fileName)|\(chapter ?? "")|\(isPlaying)"
+        guard shown != nowPlayingShown else { return }
+        nowPlayingShown = shown
+        nowPlaying.update(title: fileName, chapter: chapter, isPlaying: isPlaying)
+    }
+
+    func removeKokoroModel() {
+        stopAllEngines()
+        kokoroEngine.unload()
+        kokoroModel.remove()
     }
 
     private func stopAllEngines() {
@@ -191,10 +298,14 @@ final class PDFViewModel: ObservableObject {
     private func loadPDF(from url: URL) {
         guard let doc = PDFDocument(url: url) else { return }
         stop()
+        documentPath = nil
         Self.stripInternalGoToLinks(doc)
         pdfDocument = doc
         fileName = url.deletingPathExtension().lastPathComponent
         chunks = []
+        figuresByParagraph = [:]
+        figureImageCache = [:]
+        hasFigures = false
         currentChunkIndex = 0
         cursorHighlight = nil
 
@@ -205,13 +316,18 @@ final class PDFViewModel: ObservableObject {
             guard let bgDoc = PDFDocument(url: url) else { return }
             let sample = Self.sampleText(doc: bgDoc, maxChars: 2000)
             let lang = Self.detectLanguageStatic(from: sample)
-            let newChunks = Self.extractChunksStatic(from: bgDoc)
+            let extraction = Self.extractStatic(from: bgDoc)
             await MainActor.run {
                 guard let self else { return }
                 self.detectedLanguage = lang
                 self.manualLanguage = nil
                 self.updateFilteredVoices()
-                self.chunks = newChunks
+                self.chunks = extraction.chunks
+                self.figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
+                self.hasFigures = !extraction.figures.isEmpty
+                self.documentPath = url.path
+                self.restoreReadingPosition()
+                self.updateActiveFigures()
             }
         }
     }
@@ -247,8 +363,8 @@ final class PDFViewModel: ObservableObject {
         return recognizer.dominantLanguage?.rawValue
     }
 
-    private nonisolated static func extractChunksStatic(from doc: PDFDocument) -> [TextChunk] {
-        TextExtractor.extractChunks(from: doc)
+    private nonisolated static func extractStatic(from doc: PDFDocument) -> ExtractionResult {
+        TextExtractor.extract(from: doc)
     }
 
     private func updateFilteredVoices() {
@@ -278,8 +394,99 @@ final class PDFViewModel: ObservableObject {
         readingHighlight = selectionForRange(pageIndex: chunk.pageIndex, range: chunk.rangeInPage)
     }
 
-    private func setReadingHighlight(pageIndex: Int, range: NSRange) {
-        readingHighlight = selectionForRange(pageIndex: pageIndex, range: range)
+    private func phraseSelection(_ chunk: TextChunk, offset: Int, length: Int) -> PDFSelection? {
+        let available = max(0, chunk.rangeInPage.length - offset)
+        let range = NSRange(location: chunk.rangeInPage.location + offset, length: min(length, available))
+        return selectionForRange(pageIndex: chunk.pageIndex, range: range)
+    }
+
+    // MARK: - Figures
+
+    private func updateActiveFigures() {
+        let paragraph = currentChunkIndex < chunks.count ? chunks[currentChunkIndex].paragraphID : nil
+        let wanted = paragraph.flatMap { figuresByParagraph[$0] } ?? []
+        guard wanted.map(\.id) != activeFigures.map(\.id) else { return }
+        activeFigures = wanted.compactMap { figure in
+            figureImage(for: figure).map { FigureImage(id: figure.id, kind: figure.kind, image: $0) }
+        }
+    }
+
+    // Renders the figure's page area at 3x for a sharp panel image.
+    private func figureImage(for figure: PageFigure) -> NSImage? {
+        if let cached = figureImageCache[figure.id] { return cached }
+        guard let cgPage = pdfDocument?.page(at: figure.pageIndex)?.pageRef else { return nil }
+        let rect = figure.rect
+        let scale: CGFloat = 3
+        let width = Int((rect.width * scale).rounded(.up))
+        let height = Int((rect.height * scale).rounded(.up))
+        guard width > 0, height > 0, width * height <= 25_000_000,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height,
+                                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.interpolationQuality = .high
+        ctx.scaleBy(x: scale, y: scale)
+        ctx.translateBy(x: -rect.minX, y: -rect.minY)
+        ctx.clip(to: rect)
+        ctx.drawPDFPage(cgPage)
+        guard let cgImage = ctx.makeImage() else { return nil }
+        let image = NSImage(cgImage: cgImage, size: rect.size)
+        figureImageCache[figure.id] = image
+        return image
+    }
+
+    // Copies a report of how the current chunk's page is analysed, so a
+    // misdetected figure can be diagnosed without the PDF.
+    func copyPageDiagnostics() {
+        guard let report = pageDiagnostics(includeText: true) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("Falario \(AppVersion.label)\n" + report, forType: .string)
+        debugClickInfo = "Diagnostics for page \(currentPageIndex + 1) copied"
+    }
+
+    var currentPageIndex: Int {
+        currentChunkIndex < chunks.count ? chunks[currentChunkIndex].pageIndex : 0
+    }
+
+    // Report for the current chunk's page; nil without a document.
+    func pageDiagnostics(includeText: Bool) -> String? {
+        guard let doc = pdfDocument else { return nil }
+        let pageIndex = currentPageIndex
+        var report = TextExtractor.diagnostics(for: doc, pageIndex: pageIndex, includeText: includeText)
+        report += "Chunks on page:\n"
+        for (i, chunk) in chunks.enumerated() where chunk.pageIndex == pageIndex {
+            let text = includeText ? String(chunk.text.prefix(60)) : "<\(chunk.text.count) chars>"
+            let kind = (chunk.isHeading ? " heading" : "") + (chunk.isQuote ? " quote" : "")
+            report += "  \(i) paragraph \(chunk.paragraphID)\(kind): \(text)\n"
+        }
+        let figures = figuresByParagraph.values.flatMap { $0 }.filter { $0.pageIndex == pageIndex }
+        report += "Figures on page: " + figures.map { "\($0.kind) -> paragraph \($0.paragraphID)" }.joined(separator: ", ") + "\n"
+        return report
+    }
+
+    // Settings and state that help reproduce a problem; no document content.
+    var environmentSummary: String {
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        var lines = [
+            "Falario \(AppVersion.label)",
+            "macOS \(os)",
+            "Engine: \(usesKokoro ? "Kokoro" : "macOS") (chosen: \(engineType.rawValue), Kokoro model: \(kokoroModel.state == .installed ? "installed" : "not installed")), "
+                + "voice: \(usesKokoro ? effectiveKokoroVoice : (selectedVoiceID ?? "none"))",
+            "Mac: \(ProcessInfo.processInfo.processorCount) cores, \(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB RAM",
+            "Language: \(effectiveLanguage ?? "unknown")\(manualLanguage == nil ? " (detected)" : " (manual)")",
+            "Speed: \(speed), paragraph pause: \(paragraphPause) s, zoom to text: \(zoomToText ? "on" : "off")",
+        ]
+        if let doc = pdfDocument {
+            lines.append("Document: \(doc.pageCount) pages, \(chunks.count) chunks, "
+                         + "\(figuresByParagraph.values.reduce(0) { $0 + $1.count }) figures, "
+                         + "current page \(currentPageIndex + 1)")
+        } else {
+            lines.append("No document open")
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Click handling
@@ -372,48 +579,66 @@ final class PDFViewModel: ObservableObject {
         guard !chunks.isEmpty else { return }
         isPlaying = true
         cursorHighlight = nil
+        kokoroEngine.language = effectiveLanguage ?? "en"
+        kokoroEngine.voice = effectiveKokoroVoice
 
         let startOffset = startOffsetInFirstChunk
         startOffsetInFirstChunk = 0
         let startIndex = currentChunkIndex
 
         playTask = Task {
+            // Phrases of the current chunk already spoken with the previous
+            // chunk's last phrase (a sentence running on across a page break).
+            var spokenAhead = 0
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
-
-                if chunk.isHeading && currentChunkIndex > 0 {
-                    try? await Task.sleep(for: .milliseconds(500))
-                    if Task.isCancelled { break }
-                }
-
-                let phrases = TextExtractor.splitPhrases(chunk.text)
+                let phrases = speakablePhrases(of: chunk)
                 let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
+                let skipCount = spokenAhead
+                spokenAhead = 0
+                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
+                let runsOn = nextChunk.map { Self.sentenceRunsOn(from: chunk, to: $0) } ?? false
 
-                for (_, offset, length) in phrases {
+                for (index, phrase) in phrases.enumerated() {
                     if Task.isCancelled { break }
+                    let offset = phrase.offset
+                    let length = phrase.length
+                    if index < skipCount { continue }
                     // Skip phrases that end before the user's click offset
                     if offset + length <= skipBelow { continue }
 
-                    let available = max(0, chunk.rangeInPage.length - offset)
-                    let phraseRange = NSRange(
-                        location: chunk.rangeInPage.location + offset,
-                        length: min(length, available)
-                    )
-                    setReadingHighlight(pageIndex: chunk.pageIndex, range: phraseRange)
-
-                    let segments = TextExtractor.segments(
+                    var highlight = phraseSelection(chunk, offset: offset, length: length)
+                    var segments = TextExtractor.segments(
                         chunkText: chunk.text,
                         phraseOffsetInChunk: offset,
                         phraseLength: length,
                         italicRanges: chunk.italicRanges
                     )
+                    // Speak the sentence's continuation in the same utterance,
+                    // so a page break causes no pause.
+                    if runsOn, index == phrases.count - 1, let next = nextChunk,
+                       let first = speakablePhrases(of: next).first {
+                        segments = Self.joined(segments, chunk: chunk, continuedBy: next, phrase: first)
+                        if let more = phraseSelection(next, offset: first.offset, length: first.length) {
+                            if let highlight { highlight.add(more) } else { highlight = more }
+                        }
+                        spokenAhead = 1
+                    }
+                    segments = speech(segments)
+                    readingHighlight = highlight
+                    let nextFirst = nextChunk.flatMap { speakablePhrases(of: $0).first }
+                    if let upcoming = Self.upcomingSegments(after: index, of: phrases, in: chunk,
+                                                            next: nextChunk, nextFirst: nextFirst, runsOn: runsOn) {
+                        activeEngine.prefetch(segments: speech(upcoming), speed: speed)
+                    }
+
                     do {
                         try await activeEngine.speak(segments: segments, speed: speed)
                     } catch {
                         if Task.isCancelled { break }
-                        if engineType == .kokoro {
-                            errorMessage = String(localized: "Kokoro unreachable — switching to macOS speech.")
+                        if usesKokoro {
+                            errorMessage = String(localized: "Kokoro could not speak this text — switching to macOS speech.")
                             engineType = .macOS
                         } else {
                             errorMessage = String(localized: "Speech failed: \(error.localizedDescription)")
@@ -425,14 +650,20 @@ final class PDFViewModel: ObservableObject {
 
                 if Task.isCancelled { break }
 
-                if chunk.isHeading {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    if Task.isCancelled { break }
+                if sleepTimerElapsed(before: nextChunk, runsOn: runsOn) {
+                    sleepTimer = .off
+                    isPlaying = false
+                    playTask = nil
+                    currentChunkIndex += 1
+                    return
                 }
 
-                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
-                if let next = nextChunk, next.pageIndex != chunk.pageIndex {
-                    try? await Task.sleep(for: .milliseconds(250))
+                if let next = nextChunk, !runsOn {
+                    let gap = silence(after: chunk, before: next)
+                    if gap > 0 {
+                        try? await Task.sleep(for: .milliseconds(Int(gap * 1000)))
+                        if Task.isCancelled { break }
+                    }
                 }
 
                 currentChunkIndex += 1
@@ -444,6 +675,105 @@ final class PDFViewModel: ObservableObject {
         }
     }
 
+    // Silence between two chunks, in seconds: the paragraph pause (longer
+    // around quotations and before headings, longest before a chapter), at
+    // least a moment after a heading and at a page change.
+    private func silence(after chunk: TextChunk, before next: TextChunk) -> Double {
+        var seconds = 0.0
+        if chunk.paragraphID != next.paragraphID {
+            seconds = paragraphPause
+            if chunk.isQuote || next.isQuote { seconds += 0.4 }
+        }
+        if chunk.isHeading { seconds = max(seconds, 0.4) }
+        if next.isHeading {
+            // A new chapter gets the longest pause, a section a bit less.
+            let extra = TextExtractor.headingLevel(next.text) == 1 ? 1.0 : 0.5
+            seconds = max(seconds, paragraphPause + extra)
+        }
+        if chunk.pageIndex != next.pageIndex { seconds = max(seconds, 0.25) }
+        return seconds
+    }
+
+    // Text as spoken: citations left out when chosen. Applied to both the
+    // phrase and its prefetch, so the prepared audio matches.
+    private func speech(_ segments: [SpeechSegment]) -> [SpeechSegment] {
+        guard skipCitations else { return segments }
+        return segments.compactMap { segment in
+            var segment = segment
+            segment.text = TextExtractor.removingCitations(segment.text)
+            return segment.text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : segment
+        }
+    }
+
+    // Time is up, or the next chunk opens a new chapter. Checked between
+    // chunks, never in the middle of a sentence.
+    private func sleepTimerElapsed(before next: TextChunk?, runsOn: Bool) -> Bool {
+        guard !runsOn else { return false }
+        switch sleepTimer {
+        case .off:
+            return false
+        case .minutes:
+            return sleepDeadline.map { Date() >= $0 } ?? false
+        case .endOfChapter:
+            guard let next, next.isHeading else { return false }
+            return TextExtractor.headingLevel(next.text) <= 1
+        }
+    }
+
+    private typealias Phrase = (phrase: String, offset: Int, length: Int)
+
+    private static func segments(of phrase: Phrase, in chunk: TextChunk) -> [SpeechSegment] {
+        TextExtractor.segments(chunkText: chunk.text, phraseOffsetInChunk: phrase.offset,
+                               phraseLength: phrase.length, italicRanges: chunk.italicRanges)
+    }
+
+    // A chunk's last phrase joined with the first phrase of the chunk its
+    // sentence runs on into.
+    private static func joined(_ segments: [SpeechSegment], chunk: TextChunk,
+                               continuedBy next: TextChunk, phrase: Phrase) -> [SpeechSegment] {
+        TextExtractor.joinAcrossBreak(segments, Self.segments(of: phrase, in: next),
+                                      hyphenated: TextExtractor.isHyphenatedBreak(chunk.text, next.text))
+    }
+
+    // Speech of the phrase after `index`, prepared while this one plays.
+    private static func upcomingSegments(after index: Int, of phrases: [Phrase], in chunk: TextChunk,
+                                         next: TextChunk?, nextFirst: Phrase?, runsOn: Bool) -> [SpeechSegment]? {
+        let following = index + 1
+        if following < phrases.count {
+            let segments = Self.segments(of: phrases[following], in: chunk)
+            guard runsOn, following == phrases.count - 1, let next, let nextFirst else { return segments }
+            return joined(segments, chunk: chunk, continuedBy: next, phrase: nextFirst)
+        }
+        // The next chunk's first phrase, unless it was spoken with this one.
+        guard let next, !runsOn, let nextFirst else { return nil }
+        return Self.segments(of: nextFirst, in: next)
+    }
+
+    // Phrases to speak; a heading's leading number ("1.1", "A.2", "IV.")
+    // is left out unless chapter numbers are read.
+    private func speakablePhrases(of chunk: TextChunk) -> [Phrase] {
+        var phrases = TextExtractor.splitPhrases(chunk.text)
+        let skip = chunk.isHeading && !readChapterNumbers ? TextExtractor.headingNumberLength(chunk.text) : 0
+        guard skip > 0 else { return phrases }
+        phrases = phrases.compactMap { phrase -> Phrase? in
+            guard phrase.offset < skip else { return phrase }
+            let cut = min(skip - phrase.offset, phrase.length)
+            guard phrase.length - cut > 0 else { return nil }
+            let ns = chunk.text as NSString
+            let range = NSRange(location: phrase.offset + cut, length: phrase.length - cut)
+            return (ns.substring(with: range), range.location, range.length)
+        }
+        return phrases
+    }
+
+    // The sentence continues in the next chunk: same paragraph and no
+    // sentence end, e.g. across a page break or a skipped figure.
+    private static func sentenceRunsOn(from chunk: TextChunk, to next: TextChunk) -> Bool {
+        !chunk.isHeading && !next.isHeading
+            && chunk.paragraphID == next.paragraphID
+            && !TextExtractor.endsWithSentenceTerminator(chunk.text)
+    }
+
     func pause() {
         playTask?.cancel()
         playTask = nil
@@ -453,7 +783,10 @@ final class PDFViewModel: ObservableObject {
 
     func stop() {
         pause()
+        // Stop rewinds to the start; the saved position stays.
+        keepSavedPosition = true
         currentChunkIndex = 0
+        keepSavedPosition = false
         cursorHighlight = nil
     }
 
@@ -474,16 +807,18 @@ final class PDFViewModel: ObservableObject {
         jumpTo(index: currentChunkIndex - 1)
     }
 
-    private func monitorServerHealth() async {
-        while true {
-            let wasReachable = serverReachable
-            serverReachable = await kokoroEngine.isReachable()
-            if serverReachable && !wasReachable && kokoroVoices.isEmpty {
-                await refreshKokoroVoices()
-            }
-            try? await Task.sleep(for: .seconds(30))
-        }
-    }
+}
+
+enum SleepTimer: Hashable {
+    case off
+    case endOfChapter
+    case minutes(Int)
+}
+
+struct FigureImage: Identifiable {
+    let id: Int
+    let kind: PageFigure.Kind
+    let image: NSImage
 }
 
 struct RecentPDF: Codable, Identifiable, Equatable {

@@ -4,18 +4,27 @@ import Foundation
 // MARK: - Protocol
 
 struct SpeechSegment {
-    let text: String
-    let isItalic: Bool
+    var text: String
+    var isItalic: Bool
+    // A quotation opens at the start / closes at the end of this segment;
+    // engines that can pause per segment add a short pause there.
+    var pauseBefore = false
+    var pauseAfter = false
 }
 
 @MainActor
 protocol TTSEngine: AnyObject {
     func speak(text: String, speed: Double) async throws
     func speak(segments: [SpeechSegment], speed: Double) async throws
+    // Starts preparing the next phrase while the current one plays; engines
+    // that synthesize instantly ignore it.
+    func prefetch(segments: [SpeechSegment], speed: Double)
     func stop()
 }
 
 extension TTSEngine {
+    func prefetch(segments: [SpeechSegment], speed: Double) {}
+
     // Default: concatenate segments into a single utterance. Engines that can
     // express per-segment prosody (e.g. macOS AVSpeech) override this.
     func speak(segments: [SpeechSegment], speed: Double) async throws {
@@ -29,8 +38,8 @@ extension TTSEngine {
 // MARK: - Engine type
 
 enum EngineType: String, CaseIterable, Identifiable {
-    case macOS = "macOS TTS"
-    case kokoro = "Kokoro (Jarvis)"
+    case macOS = "macOS"
+    case kokoro = "Kokoro"
     var id: String { rawValue }
 }
 

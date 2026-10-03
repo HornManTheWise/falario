@@ -9,6 +9,14 @@ struct FalarioApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .help) {
+                Button("Keyboard Shortcuts") {
+                    NotificationCenter.default.post(name: .showShortcuts, object: nil)
+                }
+                Button("Report a Problem…") {
+                    NotificationCenter.default.post(name: .reportProblem, object: nil)
+                }
+            }
         }
     }
 }

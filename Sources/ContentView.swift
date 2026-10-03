@@ -4,6 +4,13 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var vm = PDFViewModel()
     @State private var showOutline = true
+    @AppStorage("showFigures") private var showFigures = true
+    // Where the line being read is, to keep the figure card off it.
+    @State private var readingFrame: CGRect?
+    // Figures the user closed; they stay hidden until other figures come up.
+    @State private var hiddenFigureIDs: [Int] = []
+    @State private var showProblemReport = false
+    @State private var showShortcuts = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,9 +20,22 @@ struct ContentView: View {
                 mainContent
             }
             Divider()
-            ControlBarView(vm: vm)
+            ControlBarView(vm: vm, model: vm.kokoroModel)
         }
         .navigationTitle(vm.fileName)
+        .background(WindowTouchBar(touchBar: vm.readerTouchBar.touchBar))
+        .sheet(isPresented: $showProblemReport) {
+            ProblemReportView(vm: vm)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .reportProblem)) { _ in
+            showProblemReport = true
+        }
+        .sheet(isPresented: $showShortcuts) {
+            ShortcutsView()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showShortcuts)) { _ in
+            showShortcuts = true
+        }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },
             set: { if !$0 { vm.errorMessage = nil } }
@@ -53,6 +73,16 @@ struct ContentView: View {
                     .help("Outline")
                 }
             }
+            if vm.hasFigures {
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        withAnimation { showFigures.toggle() }
+                    } label: {
+                        Image(systemName: showFigures ? "photo.fill" : "photo")
+                    }
+                    .help("Figures")
+                }
+            }
         }
     }
 
@@ -71,15 +101,57 @@ struct ContentView: View {
                 readingHighlight: vm.readingHighlight,
                 cursorHighlight: vm.cursorHighlight,
                 destination: vm.pendingDestination,
+                zoomToText: vm.zoomToText,
                 onClickedPage: { pageIndex, charIndex in
                     vm.handleClickOnPage(pageIndex: pageIndex, characterIndex: charIndex)
-                }
+                },
+                onReadingFrameChange: { readingFrame = $0 }
             )
+            .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: vm.pendingDestination) { _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     vm.pendingDestination = nil
                 }
             }
+            .overlay {
+                GeometryReader { geometry in
+                    figureOverlay(in: geometry.size)
+                }
+            }
+        }
+    }
+
+    private var visibleFigures: [FigureImage] {
+        guard showFigures else { return [] }
+        let figures = vm.activeFigures
+        return figures.map(\.id) == hiddenFigureIDs ? [] : figures
+    }
+
+    // Floating card in the larger space above or below the line being read.
+    @ViewBuilder
+    private func figureOverlay(in size: CGSize) -> some View {
+        let figures = visibleFigures
+        let spaceAbove = readingFrame.map { $0.minY } ?? 0
+        let spaceBelow = readingFrame.map { size.height - $0.maxY } ?? size.height
+        let atTop = spaceAbove > spaceBelow
+        let maxHeight = min(max((atTop ? spaceAbove : spaceBelow) - 24, 140), size.height * 0.6)
+        VStack {
+            if !atTop { Spacer(minLength: 0) }
+            if !figures.isEmpty {
+                FigureOverlayView(figures: figures) {
+                    hiddenFigureIDs = figures.map(\.id)
+                }
+                .frame(maxWidth: min(size.width * 0.6, 640), maxHeight: maxHeight)
+                .transition(.opacity)
+            }
+            if atTop { Spacer(minLength: 0) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .padding(12)
+        .animation(.easeInOut(duration: 0.2), value: figures.map(\.id))
+        .animation(.easeInOut(duration: 0.2), value: atTop)
+        .onChange(of: vm.activeFigures.map(\.id)) { ids in
+            if ids != hiddenFigureIDs { hiddenFigureIDs = [] }
         }
     }
 
