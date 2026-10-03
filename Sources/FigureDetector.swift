@@ -148,6 +148,8 @@ enum FigureDetector {
             result.append(PageFigure(id: 0, pageIndex: pageIndex, rect: rect, kind: kind))
         }
 
+        result = captionedFigures(on: page, pageIndex: pageIndex, lines: &lines, graphicFigures: result)
+
         // Captions next to a picture, drawing or table are shown with it.
         for f in result.indices {
             let fig = result[f].rect
@@ -169,6 +171,89 @@ enum FigureDetector {
             f.rect = f.rect.insetBy(dx: -4, dy: -4).intersection(pageRect)
             return f
         }
+    }
+
+    // A captioned figure fills the band between its caption and the nearest
+    // running text on the figure's side (above for figures, below for
+    // tables), however it is drawn. This catches labels of drawings the
+    // graphics scan misses. Graphic figures in the band merge into it.
+    private static func captionedFigures(on page: PDFPage, pageIndex: Int, lines: inout [PageLine],
+                                         graphicFigures: [PageFigure]) -> [PageFigure] {
+        var figures = graphicFigures
+        let measured = lines.filter { !$0.rect.isNull }
+        guard let columnMinX = measured.map(\.rect.minX).min(),
+              let columnMaxX = measured.map(\.rect.maxX).max() else { return figures }
+        let widths = measured.filter { $0.range.length >= 30 }.map(\.rect.width).sorted()
+        let fullWidth = widths.isEmpty ? 0 : widths[min(widths.count - 1, widths.count * 9 / 10)]
+        let pageRect = page.bounds(for: .cropBox)
+
+        for c in lines.indices where !lines[c].rect.isNull && TextExtractor.isCaption(lines[c].text) {
+            // Caption lines that wrap belong to the caption.
+            var captionRect = lines[c].rect
+            var captionLines: Set<Int> = [c]
+            var last = c
+            while last + 1 < lines.count, captionLines.count < 4,
+                  !TextExtractor.endsWithSentenceTerminator(lines[last].text) {
+                let next = lines[last + 1].rect
+                guard !next.isNull, captionRect.minY - next.maxY <= max(next.height, 1) * 1.5,
+                      next.maxY <= captionRect.maxY else { break }
+                last += 1
+                captionLines.insert(last)
+                captionRect = captionRect.union(next)
+            }
+
+            func isRunningText(_ line: PageLine) -> Bool {
+                if fullWidth > 0 && line.range.length >= 30 && line.rect.width >= fullWidth * 0.6 { return true }
+                if line.range.length >= 15, let end = line.text.last, ".!?:".contains(end) { return true }
+                return TextExtractor.detectHeading(line.text) || TextExtractor.isCaption(line.text)
+            }
+            let others = lines.indices.filter {
+                !captionLines.contains($0) && !lines[$0].rect.isNull && !lines[$0].isFigureText
+            }
+            let above = others.filter { lines[$0].rect.minY >= captionRect.maxY - 1 }
+            let below = others.filter { lines[$0].rect.maxY <= captionRect.minY + 1 }
+            let topLimit = above.filter { isRunningText(lines[$0]) }.map { lines[$0].rect.minY }.min()
+                ?? pageRect.maxY
+            let bottomLimit = below.filter { isRunningText(lines[$0]) }.map { lines[$0].rect.maxY }.max()
+                ?? pageRect.minY
+
+            let minGap = max(lines[c].rect.height, 1) * 3
+            let gapAbove = topLimit - captionRect.maxY
+            let gapBelow = captionRect.minY - bottomLimit
+            let isTable = lines[c].text.lowercased().hasPrefix("tab")
+            let figureAbove: Bool
+            if isTable {
+                if gapBelow >= minGap { figureAbove = false } else if gapAbove >= minGap { figureAbove = true } else { continue }
+            } else {
+                if gapAbove >= minGap { figureAbove = true } else if gapBelow >= minGap { figureAbove = false } else { continue }
+            }
+            let maxHeight = pageRect.height * 0.6
+            let band = figureAbove
+                ? CGRect(x: columnMinX, y: captionRect.minY, width: columnMaxX - columnMinX,
+                         height: min(topLimit - 2, captionRect.maxY + maxHeight) - captionRect.minY)
+                : CGRect(x: columnMinX, y: max(bottomLimit + 2, captionRect.minY - maxHeight),
+                         width: columnMaxX - columnMinX,
+                         height: captionRect.maxY - max(bottomLimit + 2, captionRect.minY - maxHeight))
+
+            for i in lines.indices where !lines[i].isFigureText && !lines[i].rect.isNull {
+                let mid = CGPoint(x: lines[i].rect.midX, y: lines[i].rect.midY)
+                if captionLines.contains(i)
+                    || (band.contains(mid) && !TextExtractor.detectHeading(lines[i].text)) {
+                    lines[i].isFigureText = true
+                }
+            }
+
+            var rect = band
+            var kind: PageFigure.Kind = isTable ? .table : .figure
+            figures.removeAll { f in
+                guard f.kind != .formula, f.rect.intersects(band) else { return false }
+                rect = rect.union(f.rect)
+                if f.kind == .table { kind = .table }
+                return true
+            }
+            figures.append(PageFigure(id: 0, pageIndex: pageIndex, rect: rect, kind: kind))
+        }
+        return figures
     }
 
     // Region holding most of the line's characters, if any.
