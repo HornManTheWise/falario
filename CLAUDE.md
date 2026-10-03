@@ -56,7 +56,7 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 - **Reading position** is saved per file (`readingPositions` in `UserDefaults`: page and character offset, not chunk index) and restored after extraction; Stop rewinds without overwriting it.
 - **Sleep timer** (`SleepTimer`): minutes or end of chapter (next level-1 or unnumbered heading), checked between chunks only.
 - **Citations** (`TextExtractor.removingCitations`, on by default): "[12]", "[3, 5–7]", "(Smith, 2020)" are left out of speech only; the highlight still covers them. Applied to prefetched phrases too so the cache hits.
-- **Shortcuts:** Space play/pause, ← → skip, [ ] speed, Z zoom to text (control bar buttons).
+- **Shortcuts:** Space play/pause, ← → skip, ⌥↑ ⌥↓ speed, Z zoom to text (control bar buttons). Only use keys that exist unmodified on every layout (arrows, letters, Space); [ ] { } / need ⌥ on Swiss and German keyboards and never fire.
 - **Multi-line headings** are detected by font size (at least 1.15× body size) and merged when adjacent on the same page.
 - **Internal GoTo links are stripped on load**, so clicking a heading in the document does not jump to the table of contents. Outline to document navigation still works and selects the heading chunk for reading.
 - **Kokoro** runs locally (sherpa-onnx Swift package, pinned in `project.yml`); the model is downloaded on demand. It speaks English (own lexicon) and, via eSpeak NG, French, Italian, Spanish, Brazilian Portuguese and Hindi, but not German: for other languages the macOS voices are used automatically (`PDFViewModel.usesKokoro`). The language goes per generation in `extra["lang"]`. Falario is open source; eSpeak NG is GPL-3, so the app must stay GPL-compatible.

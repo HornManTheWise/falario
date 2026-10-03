@@ -61,15 +61,17 @@ struct ControlBarView: View {
                 Slider(value: $vm.speed, in: 0.5...2.0, step: 0.25)
                     .frame(width: 100)
                     .background {
-                        // Keyboard shortcuts: [ slower, ] faster.
+                        // Keyboard shortcuts: ⌥↓ slower, ⌥↑ faster. Arrow keys
+                        // exist on every layout; [ and ] need ⌥ on Swiss
+                        // and German keyboards and would never fire.
                         Button { vm.speed = max(0.5, vm.speed - 0.25) } label: { EmptyView() }
-                            .keyboardShortcut("[", modifiers: [])
+                            .keyboardShortcut(.downArrow, modifiers: .option)
                             .opacity(0)
                         Button { vm.speed = min(2.0, vm.speed + 0.25) } label: { EmptyView() }
-                            .keyboardShortcut("]", modifiers: [])
+                            .keyboardShortcut(.upArrow, modifiers: .option)
                             .opacity(0)
                     }
-                    .help("Speed (keys [ and ])")
+                    .help("Speed (⌥↑ faster, ⌥↓ slower)")
                 Text(String(format: "%.2gx", vm.speed))
                     .monospacedDigit().font(.caption)
                     .frame(width: 28, alignment: .leading)

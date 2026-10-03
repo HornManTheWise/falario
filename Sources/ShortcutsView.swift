@@ -6,7 +6,9 @@ extension Notification.Name {
 }
 
 // Overview of keyboard shortcuts and other controls (Help menu). The full
-// user guide is docs/USER_GUIDE.md; keep both in sync.
+// user guide is docs/USER_GUIDE.md; keep both in sync. Use only keys that
+// exist on every keyboard layout (no [ ] { } etc., which need ⌥ on Swiss and
+// German keyboards).
 struct ShortcutsView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -14,8 +16,8 @@ struct ShortcutsView: View {
         ("Space", "Play / pause"),
         ("←", "Previous section"),
         ("→", "Next section"),
-        ("[", "Slower"),
-        ("]", "Faster"),
+        ("⌥↑", "Faster"),
+        ("⌥↓", "Slower"),
         ("Z", "Zoom to text on / off"),
         ("⌘O", "Open a PDF"),
     ]

@@ -1675,30 +1675,30 @@
         }
       }
     },
-    "Speed (keys [ and ])" : {
+    "Speed (⌥↑ faster, ⌥↓ slower)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tempo (Tasten [ und ])"
+            "value" : "Tempo (⌥↑ schneller, ⌥↓ langsamer)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vitesse (touches [ et ])"
+            "value" : "Vitesse (⌥↑ plus rapide, ⌥↓ plus lent)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velocità (tasti [ e ])"
+            "value" : "Velocità (⌥↑ più veloce, ⌥↓ più lento)"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velocidade (teclas [ e ])"
+            "value" : "Velocidade (⌥↑ mais rápido, ⌥↓ mais lento)"
           }
         }
       }

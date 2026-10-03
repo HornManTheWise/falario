@@ -16,7 +16,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 - [x] Resume where you left off, per PDF
 - [x] Sleep timer: 15–60 minutes or end of chapter
-- [x] Keyboard shortcuts: [ ] speed, Z zoom
+- [x] Keyboard shortcuts: ⌥↑ ⌥↓ speed, Z zoom
 - [x] Skip citations such as [12] or (Smith, 2020)
 - [x] User guide (`docs/USER_GUIDE.md`) and Help > Keyboard Shortcuts
 

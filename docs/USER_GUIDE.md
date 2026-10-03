@@ -36,8 +36,8 @@ Bottom right you see the current voice and the version of Falario.
 | Space | Play / pause |
 | ← | Previous section |
 | → | Next section |
-| [ | Slower |
-| ] | Faster |
+| ⌥↑ (Option + up arrow) | Faster |
+| ⌥↓ (Option + down arrow) | Slower |
 | Z | Zoom to text on / off |
 | ⌘O | Open a PDF |
 
