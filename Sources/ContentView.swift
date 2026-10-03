@@ -22,6 +22,19 @@ struct ContentView: View {
             ControlBarView(vm: vm, model: vm.kokoroModel)
         }
         .navigationTitle(vm.fileName)
+        .touchBar {
+            if vm.pdfDocument != nil {
+                Button(action: vm.skipBack) { Image(systemName: "backward.fill") }
+                Button(action: vm.togglePlayPause) {
+                    Image(systemName: vm.isPlaying ? "pause.fill" : "play.fill")
+                }
+                Button(action: vm.skipForward) { Image(systemName: "forward.fill") }
+                Button { vm.zoomToText.toggle() } label: {
+                    Image(systemName: "text.magnifyingglass")
+                        .foregroundStyle(vm.zoomToText ? Color.accentColor : Color.primary)
+                }
+            }
+        }
         .sheet(isPresented: $showProblemReport) {
             ProblemReportView(vm: vm)
         }

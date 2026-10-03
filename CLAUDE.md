@@ -35,6 +35,7 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 | `Sources/MacOSTTSEngine.swift` | `AVSpeechSynthesizer` engine; italic segments get a slight pitch lift and short pauses |
 | `Sources/KokoroTTSEngine.swift` | Local Kokoro v1.0 via sherpa-onnx (full precision, CPU): generation on a serial queue, prefetch of the next phrase, `AVAudioEngine` playback, voice list |
 | `Sources/KokoroModel.swift` | Kokoro model download (sherpa-onnx release archive `kokoro-multi-lang-v1_0`, 350 MB; the int8 build sounds muffled with a high-pitched hiss, so it is not used) into Application Support, extraction with `/usr/bin/tar`, removal |
+| `Sources/NowPlaying.swift` | "Now Playing" integration (`MPRemoteCommandCenter`, `MPNowPlayingInfoCenter`): media keys, headphone buttons, Control Centre and Touch Bar system controls; next/previous skip chunks |
 | `Resources/Localizable.xcstrings` | UI translations |
 
 ## Conventions and gotchas

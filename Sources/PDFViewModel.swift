@@ -12,6 +12,7 @@ final class PDFViewModel: ObservableObject {
         didSet {
             updateReadingHighlight()
             updateActiveFigures()
+            updateNowPlaying()
         }
     }
     // Figures, tables and formulas of the paragraph being read.
@@ -20,7 +21,9 @@ final class PDFViewModel: ObservableObject {
     @Published var readingHighlight: PDFSelection?
     @Published var cursorHighlight: PDFSelection?
     @Published var pendingDestination: PDFDestination?
-    @Published var isPlaying: Bool = false
+    @Published var isPlaying: Bool = false {
+        didSet { if oldValue != isPlaying { updateNowPlaying() } }
+    }
     @Published var speed: Double = 1.0 {
         didSet { UserDefaults.standard.set(speed, forKey: "speed") }
     }
@@ -83,6 +86,10 @@ final class PDFViewModel: ObservableObject {
     let kokoroModel = KokoroModel()
     lazy var kokoroEngine = KokoroTTSEngine(model: kokoroModel)
     private var playTask: Task<Void, Never>?
+    // Media keys, headphones, Control Centre and Touch Bar playback controls.
+    private var nowPlaying: NowPlaying?
+    // Last state shown, to skip identical updates.
+    private var nowPlayingShown: String?
 
     // Kokoro when chosen, installed and able to speak the document's
     // language; otherwise the macOS voices.
@@ -130,6 +137,22 @@ final class PDFViewModel: ObservableObject {
         }
 
         loadRecents()
+        nowPlaying = NowPlaying(vm: self)
+    }
+
+    // Shows the document and the chapter being read; only touches the
+    // system when something changed.
+    private func updateNowPlaying() {
+        guard let nowPlaying else { return }
+        var chapter: String?
+        if currentChunkIndex < chunks.count,
+           let heading = chunks[...currentChunkIndex].last(where: \.isHeading) {
+            chapter = TextExtractor.normalizeForSpeech(heading.text)
+        }
+        let shown = "\(fileName)|\(chapter ?? "")|\(isPlaying)"
+        guard shown != nowPlayingShown else { return }
+        nowPlayingShown = shown
+        nowPlaying.update(title: fileName, chapter: chapter, isPlaying: isPlaying)
     }
 
     func removeKokoroModel() {
