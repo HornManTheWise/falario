@@ -1,0 +1,93 @@
+# Falario user guide
+
+Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
+
+Version 0.2. Falario is in development; things may still change.
+
+## Getting started
+
+1. Open a PDF with **Open PDF…** (⌘O) or from the list of recent PDFs (clock icon in the toolbar).
+2. Press **▶︎** or the **Space** bar. Falario starts at the beginning, or where you stopped last time.
+3. To start somewhere else, **click into the text**: reading continues from there.
+
+The phrase being read is highlighted in blue. An orange mark shows where you clicked.
+
+## Controls
+
+The control bar at the bottom of the window:
+
+| Control | What it does |
+|---|---|
+| ⏮ / ⏭ | Previous / next section of text |
+| ▶︎ / ⏸ | Play / pause |
+| ⏹ | Stop and go back to the start (your saved position is kept until you read on) |
+| 🔍 Lupe | Zoom to text: the text column fills the window and follows the reading |
+| 🌙 Moon | Sleep timer: stop after 15, 30, 45 or 60 minutes, or at the end of the chapter |
+| Speed slider | 0.5× to 2× |
+| ¶ slider | Pause between paragraphs, 0 to 2 seconds |
+| ⚙︎ Gear | Settings (voice, language and more) |
+
+Bottom right you see the current voice and the version of Falario.
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| ← | Previous section |
+| → | Next section |
+| [ | Slower |
+| ] | Faster |
+| Z | Zoom to text on / off |
+| ⌘O | Open a PDF |
+
+Media keys (F7 ⏮, F8 ⏯, F9 ⏭), headphone buttons, the "Now Playing" controls in Control Centre and the Touch Bar control Falario as well. Help → Keyboard Shortcuts shows this list in the app.
+
+## Navigating
+
+- **Outline:** the sidebar on the left lists the chapters of the PDF (if it has an outline). Click a chapter to jump there; reading continues from its heading. Show or hide the sidebar with the sidebar button in the toolbar.
+- **Resume:** Falario remembers for every PDF where you stopped and continues there next time.
+
+## Figures, tables and formulas
+
+Falario does not read the text inside figures, tables and display formulas. Instead, while you listen to the paragraph a figure belongs to, it appears in a floating card over the PDF, placed so it does not cover the line being read.
+
+- Close the card with ✕; it comes back with the next figure.
+- Turn figures on or off with the picture button in the toolbar.
+- Captions ("Figure 4: …") are not read either; they are shown with the figure.
+
+## How Falario reads
+
+- **Headings** get a pause before them: longer before a new chapter than before a section. Chapter numbers ("2.1") are left out unless you turn on **Read chapter numbers**.
+- **Paragraphs** are separated by the pause you set with the ¶ slider.
+- **Quotations** get a slightly longer pause around them; quotations inside a sentence a short one.
+- **Page breaks** in the middle of a sentence are read without a pause; words hyphenated at a line end are joined.
+- **Citations** such as [12] or (Smith, 2020) are skipped. Turn this off in the settings if you want to hear them.
+- **Italic** words are read with a slightly raised voice (macOS voices).
+
+## Voices
+
+Open the settings (⚙︎) and choose an engine:
+
+- **macOS:** the voices built into your Mac, in every language. For the best quality, download a *Premium* voice in System Settings → Accessibility → Spoken Content (Falario links there if your language has none).
+- **Kokoro:** a natural-sounding voice model that runs entirely on your Mac – nothing is sent anywhere. It needs a one-time download of about 350 MB and speaks English, French, Italian, Spanish and Brazilian Portuguese. For other languages, such as German, Falario uses the macOS voice automatically. You can remove the model in the settings.
+
+**Language** is detected automatically; you can set it by hand in the settings.
+
+## Settings
+
+| Setting | Default |
+|---|---|
+| Engine | macOS |
+| Read chapter numbers | Off |
+| Skip citations such as [12] or (Smith, 2020) | On |
+| Language | Automatic |
+| Voice | Best available for the language |
+
+## Reporting a problem
+
+Help → **Report a Problem…** opens a form: describe what happened, choose whether to include diagnostics for the current page (page text only if you allow it) and, if you may share the document, a PDF excerpt of the current page and its neighbours. Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account.
+
+## Privacy
+
+Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model and, if you report a problem, the GitHub page you submit yourself.

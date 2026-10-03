@@ -471,6 +471,34 @@
         }
       }
     },
+    "Faster" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus rapide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più veloce"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais rápido"
+          }
+        }
+      }
+    },
     "Figure" : {
       "localizations" : {
         "de" : {
@@ -695,6 +723,34 @@
         }
       }
     },
+    "Keyboard Shortcuts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastaturkurzbefehle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcis clavier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbreviazioni da tastiera"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atalhos de teclado"
+          }
+        }
+      }
+    },
     "Kokoro could not speak this text — switching to macOS speech." : {
       "localizations" : {
         "de" : {
@@ -807,6 +863,34 @@
         }
       }
     },
+    "Media keys, headphone buttons, Control Centre and the Touch Bar also control playback. Click into the text to start reading there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medientasten, Kopfhörertasten, das Kontrollzentrum und die Touch Bar steuern die Wiedergabe ebenfalls. Ein Klick in den Text startet das Vorlesen dort."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les touches multimédia, les boutons des écouteurs, le centre de contrôle et la Touch Bar contrôlent aussi la lecture. Cliquez dans le texte pour commencer la lecture à cet endroit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche i tasti multimediali, i tasti delle cuffie, il Centro di Controllo e la Touch Bar controllano la riproduzione. Fai clic nel testo per iniziare a leggere da lì."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As teclas multimédia, os botões dos auscultadores, a Central de controlo e a Touch Bar também controlam a reprodução. Clique no texto para começar a ler a partir daí."
+          }
+        }
+      }
+    },
     "Model size: %@" : {
       "localizations" : {
         "de" : {
@@ -831,6 +915,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tamanho do modelo: %@"
+          }
+        }
+      }
+    },
+    "Next section" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Abschnitt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section suivante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezione successiva"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secção seguinte"
           }
         }
       }
@@ -1003,6 +1115,34 @@
         }
       }
     },
+    "Open a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri un PDF"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir um PDF"
+          }
+        }
+      }
+    },
     "Open a PDF to get started" : {
       "localizations" : {
         "de" : {
@@ -1115,6 +1255,34 @@
         }
       }
     },
+    "Play / pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe / Pause"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture / pause"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci / pausa"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduzir / pausa"
+          }
+        }
+      }
+    },
     "Premium" : {
       "localizations" : {
         "de" : {
@@ -1167,6 +1335,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pré-visualização"
+          }
+        }
+      }
+    },
+    "Previous section" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriger Abschnitt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section précédente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezione precedente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secção anterior"
           }
         }
       }
@@ -1391,6 +1587,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Temporizador"
+          }
+        }
+      }
+    },
+    "Slower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langsamer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus lent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più lento"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais lento"
           }
         }
       }
@@ -1643,6 +1867,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ampliar o texto"
+          }
+        }
+      }
+    },
+    "Zoom to text on / off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text-Zoom ein / aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom sur le texte activé / désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom sul testo sì / no"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampliar texto ligado / desligado"
           }
         }
       }

@@ -18,6 +18,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Sleep timer: 15–60 minutes or end of chapter
 - [x] Keyboard shortcuts: [ ] speed, Z zoom
 - [x] Skip citations such as [12] or (Smith, 2020)
+- [x] User guide (`docs/USER_GUIDE.md`) and Help > Keyboard Shortcuts
 
 ## 0.3 – Better listening for study texts
 
@@ -43,5 +44,6 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [ ] Signing and notarisation
 - [ ] Automatic updates (Sparkle)
 - [ ] README, GPL-3.0 licence, public feedback repository
+- [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release

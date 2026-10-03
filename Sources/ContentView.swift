@@ -10,6 +10,7 @@ struct ContentView: View {
     // Figures the user closed; they stay hidden until other figures come up.
     @State private var hiddenFigureIDs: [Int] = []
     @State private var showProblemReport = false
+    @State private var showShortcuts = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +29,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .reportProblem)) { _ in
             showProblemReport = true
+        }
+        .sheet(isPresented: $showShortcuts) {
+            ShortcutsView()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showShortcuts)) { _ in
+            showShortcuts = true
         }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },
