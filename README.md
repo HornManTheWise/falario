@@ -1,0 +1,54 @@
+<p align="center">
+  <img src="Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="Falario icon">
+</p>
+
+# Falario
+
+Falario is a macOS app that reads PDFs aloud – and understands them. It follows the structure of a document the way a person would: figures are shown instead of read, chapters get a pause, a page break does not interrupt a sentence. Made for study scripts, textbooks and papers.
+
+**Status:** version 0.2, in development. Not yet signed or notarised; build it yourself (see below).
+
+## Features
+
+- **Reads like a person:** headings, paragraphs and quotations get natural pauses; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined.
+- **Figures, tables and formulas** are not read but shown in a floating card while their paragraph is read, without covering the line being read.
+- **Follow along:** the phrase being read is highlighted; zoom to text fills the window with the text column and follows the reading. Click anywhere to start reading there.
+- **Voices:** the macOS voices in every language, or **Kokoro**, a natural-sounding neural voice that runs entirely on your Mac (English, French, Italian, Spanish, Portuguese).
+- **Controls:** keyboard shortcuts, media keys, headphone buttons, Control Centre and the Touch Bar; sleep timer; resumes where you left off.
+- **Private:** works offline. PDFs and their text never leave your Mac.
+- Interface in English, German, French, Italian and Portuguese.
+
+See the [user guide](docs/USER_GUIDE.md) for all functions, settings and shortcuts.
+
+## Requirements
+
+- macOS 13 or later, Intel or Apple Silicon
+- To build: Xcode (tested with 27.0) and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+
+## Building
+
+```sh
+git clone https://github.com/HornManTheWise/falario.git
+cd falario
+xcodegen generate
+xcodebuild -project Falario.xcodeproj -scheme Falario -configuration Debug -derivedDataPath build build
+open build/Build/Products/Debug/Falario.app
+```
+
+The Xcode project is generated from `project.yml` and not committed. The first build downloads the sherpa-onnx package (ONNX Runtime) used for the Kokoro voice.
+
+To update an installed copy, `scripts/update.sh` pulls the latest version, builds it and replaces `/Applications/Falario.app`.
+
+## Roadmap
+
+Planned versions up to the first public release (1.0) are in [ROADMAP.md](ROADMAP.md). Next: showing figures when the text mentions them, a pronunciation dictionary, word-by-word highlighting, German neural voices.
+
+## Feedback
+
+In the app: Help → Report a Problem… opens a pre-filled GitHub issue (with optional diagnostics). Nothing is sent until you submit it.
+
+## Licence
+
+Falario is open source. The licence (GPL-3.0, required by the eSpeak NG library used for pronunciation) will be added before the first public release.
+
+Built with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice model.

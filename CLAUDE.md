@@ -16,7 +16,7 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 
 **Problem reports:** Help > Report a Problem… (`ProblemReportView.swift`) opens a pre-filled new issue in `ProblemReport.repository` (currently this private repo; switch to a public feedback repo before publishing). It contains the comment, an environment summary and, optionally, the page diagnostics (page text only if the user opts in) and a PDF excerpt of the current page and its neighbours, which the user drags into the issue from Finder. Reports are in English. When you analyse a report with a PDF excerpt: download it only to the scratchpad, delete it there afterwards, then edit the issue to remove the attachment link and say so in a comment. GitHub may keep the uploaded file for a while; excerpts therefore must never go to a public repo.
 
-**User documentation:** `docs/USER_GUIDE.md` (all functions, settings, shortcuts) and Help > Keyboard Shortcuts (`ShortcutsView.swift`). Update both whenever a feature, setting or shortcut changes.
+**User documentation:** `README.md` (GitHub start page: short feature list, requirements, build; links instead of repeating details), `docs/USER_GUIDE.md` (all functions, settings, shortcuts) and Help > Keyboard Shortcuts (`ShortcutsView.swift`). Update them whenever a feature, setting or shortcut changes; bump the version in the README with each release and tick off `ROADMAP.md`.
 
 **Cloud sessions run on Linux: no Xcode and no macOS SDK, so the app cannot be built or run there.** Keep cloud changes small and focused, check AppKit/PDFKit/AVFoundation API usage carefully, and say clearly that a change is unbuilt. The user pulls, builds and tests on the Mac.
 

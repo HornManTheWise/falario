@@ -19,6 +19,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Keyboard shortcuts: ⌥↑ ⌥↓ speed, Z zoom
 - [x] Skip citations such as [12] or (Smith, 2020)
 - [x] User guide (`docs/USER_GUIDE.md`) and Help > Keyboard Shortcuts
+- [x] README on GitHub
 
 ## 0.3 – Better listening for study texts
 
@@ -43,7 +44,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [ ] Automatic builds (GitHub Actions)
 - [ ] Signing and notarisation
 - [ ] Automatic updates (Sparkle)
-- [ ] README, GPL-3.0 licence, public feedback repository
+- [ ] GPL-3.0 licence, public feedback repository
 - [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release
