@@ -493,6 +493,14 @@ enum TextExtractor {
         return line.range(of: captionPattern, options: .regularExpression) != nil
     }
 
+    // UTF-16 length of a heading's leading section number and the space
+    // after it ("1 ", "1.1 ", "2.3.4. ", "A.1 ", "IV. "); 0 without one.
+    static func headingNumberLength(_ heading: String) -> Int {
+        let pattern = #"^\s*(\d+(\.\d+)*\.?|[A-Z](\.\d+)+\.?|[IVXLC]+\.)\s+(?=\S)"#
+        guard let range = heading.range(of: pattern, options: .regularExpression) else { return 0 }
+        return heading[range].utf16.count
+    }
+
     static func detectHeading(_ line: String) -> Bool {
         if line.isEmpty { return false }
         if line.count >= 3 && line == line.uppercased() && line.contains(where: { $0.isLetter }) { return true }

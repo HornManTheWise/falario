@@ -1087,6 +1087,34 @@
         }
       }
     },
+    "Read chapter numbers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitelnummern vorlesen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les numéros de chapitre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi i numeri dei capitoli"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler os números dos capítulos"
+          }
+        }
+      }
+    },
     "Recently Opened" : {
       "localizations" : {
         "de" : {

@@ -28,6 +28,10 @@ final class PDFViewModel: ObservableObject {
     @Published var paragraphPause: Double = 0.4 {
         didSet { UserDefaults.standard.set(paragraphPause, forKey: "paragraphPause") }
     }
+    // Read "1.1" in "1.1 Complex projects"; off by default.
+    @Published var readChapterNumbers: Bool = false {
+        didSet { UserDefaults.standard.set(readChapterNumbers, forKey: "readChapterNumbers") }
+    }
     // Zoom so the text column fills the view width and follow the reading.
     @Published var zoomToText: Bool = false {
         didSet { UserDefaults.standard.set(zoomToText, forKey: "zoomToText") }
@@ -105,6 +109,7 @@ final class PDFViewModel: ObservableObject {
         let defaults = UserDefaults.standard
         if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
         zoomToText = defaults.bool(forKey: "zoomToText")
+        readChapterNumbers = defaults.bool(forKey: "readChapterNumbers")
         if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
         if let raw = defaults.string(forKey: "engineType"),
@@ -505,7 +510,7 @@ final class PDFViewModel: ObservableObject {
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
-                let phrases = TextExtractor.splitPhrases(chunk.text)
+                let phrases = speakablePhrases(of: chunk)
                 let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
                 let skipCount = spokenAhead
                 spokenAhead = 0
@@ -530,7 +535,7 @@ final class PDFViewModel: ObservableObject {
                     // Speak the sentence's continuation in the same utterance,
                     // so a page break causes no pause.
                     if runsOn, index == phrases.count - 1, let next = nextChunk,
-                       let first = TextExtractor.splitPhrases(next.text).first {
+                       let first = speakablePhrases(of: next).first {
                         segments = Self.joined(segments, chunk: chunk, continuedBy: next, phrase: first)
                         if let more = phraseSelection(next, offset: first.offset, length: first.length) {
                             if let highlight { highlight.add(more) } else { highlight = more }
@@ -538,8 +543,9 @@ final class PDFViewModel: ObservableObject {
                         spokenAhead = 1
                     }
                     readingHighlight = highlight
+                    let nextFirst = nextChunk.flatMap { speakablePhrases(of: $0).first }
                     if let upcoming = Self.upcomingSegments(after: index, of: phrases, in: chunk,
-                                                            next: nextChunk, runsOn: runsOn) {
+                                                            next: nextChunk, nextFirst: nextFirst, runsOn: runsOn) {
                         activeEngine.prefetch(segments: upcoming, speed: speed)
                     }
 
@@ -609,19 +615,33 @@ final class PDFViewModel: ObservableObject {
 
     // Speech of the phrase after `index`, prepared while this one plays.
     private static func upcomingSegments(after index: Int, of phrases: [Phrase], in chunk: TextChunk,
-                                         next: TextChunk?, runsOn: Bool) -> [SpeechSegment]? {
+                                         next: TextChunk?, nextFirst: Phrase?, runsOn: Bool) -> [SpeechSegment]? {
         let following = index + 1
         if following < phrases.count {
             let segments = Self.segments(of: phrases[following], in: chunk)
-            guard runsOn, following == phrases.count - 1, let next,
-                  let first = TextExtractor.splitPhrases(next.text).first else { return segments }
-            return joined(segments, chunk: chunk, continuedBy: next, phrase: first)
+            guard runsOn, following == phrases.count - 1, let next, let nextFirst else { return segments }
+            return joined(segments, chunk: chunk, continuedBy: next, phrase: nextFirst)
         }
         // The next chunk's first phrase, unless it was spoken with this one.
-        guard let next, !runsOn else { return nil }
-        let nextPhrases = TextExtractor.splitPhrases(next.text)
-        guard let first = nextPhrases.first else { return nil }
-        return Self.segments(of: first, in: next)
+        guard let next, !runsOn, let nextFirst else { return nil }
+        return Self.segments(of: nextFirst, in: next)
+    }
+
+    // Phrases to speak; a heading's leading number ("1.1", "A.2", "IV.")
+    // is left out unless chapter numbers are read.
+    private func speakablePhrases(of chunk: TextChunk) -> [Phrase] {
+        var phrases = TextExtractor.splitPhrases(chunk.text)
+        let skip = chunk.isHeading && !readChapterNumbers ? TextExtractor.headingNumberLength(chunk.text) : 0
+        guard skip > 0 else { return phrases }
+        phrases = phrases.compactMap { phrase -> Phrase? in
+            guard phrase.offset < skip else { return phrase }
+            let cut = min(skip - phrase.offset, phrase.length)
+            guard phrase.length - cut > 0 else { return nil }
+            let ns = chunk.text as NSString
+            let range = NSRange(location: phrase.offset + cut, length: phrase.length - cut)
+            return (ns.substring(with: range), range.location, range.length)
+        }
+        return phrases
     }
 
     // The sentence continues in the next chunk: same paragraph and no

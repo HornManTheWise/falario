@@ -176,6 +176,8 @@ struct SettingsPopoverView: View {
                 KokoroSettingsView(vm: vm, model: model)
             }
 
+            Toggle("Read chapter numbers", isOn: $vm.readChapterNumbers)
+
             Group {
                 Divider()
 
