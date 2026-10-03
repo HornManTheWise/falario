@@ -23,6 +23,34 @@
         }
       }
     },
+    "American" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amerikanisch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "américain"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "americano"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "americano"
+          }
+        }
+      }
+    },
     "Attach a PDF excerpt (current page and its neighbours)" : {
       "localizations" : {
         "de" : {
@@ -135,6 +163,34 @@
         }
       }
     },
+    "British" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "britisch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "britannique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "britannico"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "britânico"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -191,6 +247,34 @@
         }
       }
     },
+    "Download Kokoro (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro laden (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger Kokoro (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica Kokoro (%@)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferir Kokoro (%@)"
+          }
+        }
+      }
+    },
     "Download voices…" : {
       "localizations" : {
         "de" : {
@@ -215,6 +299,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transferir vozes…"
+          }
+        }
+      }
+    },
+    "Downloading Kokoro…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro wird geladen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de Kokoro…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download di Kokoro…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A transferir o Kokoro…"
           }
         }
       }
@@ -499,58 +611,114 @@
         }
       }
     },
-    "Kokoro Voice" : {
+    "Installing…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kokoro-Stimme"
+            "value" : "Wird installiert …"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voix Kokoro"
+            "value" : "Installation…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voce Kokoro"
+            "value" : "Installazione…"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voz Kokoro"
+            "value" : "A instalar…"
           }
         }
       }
     },
-    "Kokoro unreachable — switching to macOS speech." : {
+    "Kokoro could not speak this text — switching to macOS speech." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kokoro nicht erreichbar — Wechsel zu macOS-Sprachausgabe."
+            "value" : "Kokoro konnte diesen Text nicht sprechen — Wechsel zur macOS-Sprachausgabe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kokoro injoignable — passage à la synthèse vocale macOS."
+            "value" : "Kokoro n'a pas pu lire ce texte — passage à la synthèse vocale macOS."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kokoro non raggiungibile — passaggio alla sintesi vocale macOS."
+            "value" : "Kokoro non è riuscito a leggere questo testo — passaggio alla sintesi vocale di macOS."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kokoro inacessível — a mudar para a síntese de voz do macOS."
+            "value" : "O Kokoro não conseguiu ler este texto — a mudar para a voz do macOS."
+          }
+        }
+      }
+    },
+    "Kokoro does not speak %@; the macOS voice below is used." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro spricht kein %@; die macOS-Stimme unten wird verwendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro ne parle pas %@ ; la voix macOS ci-dessous est utilisée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro non parla %@; viene usata la voce macOS qui sotto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Kokoro não fala %@; é usada a voz do macOS abaixo."
+          }
+        }
+      }
+    },
+    "Kokoro is a natural-sounding voice model that runs on this Mac. It needs a one-time download." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro ist ein natürlich klingendes Sprachmodell, das auf diesem Mac läuft. Es braucht einen einmaligen Download."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro est un modèle vocal naturel qui fonctionne sur ce Mac. Il nécessite un téléchargement unique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokoro è un modello vocale dal suono naturale che funziona su questo Mac. Richiede un download unico."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Kokoro é um modelo de voz natural que funciona neste Mac. Requer uma transferência única."
           }
         }
       }
@@ -579,6 +747,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idioma"
+          }
+        }
+      }
+    },
+    "Model size: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modellgrösse: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du modèle : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione del modello: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do modelo: %@"
           }
         }
       }
@@ -947,6 +1143,34 @@
         }
       }
     },
+    "Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
+          }
+        }
+      }
+    },
     "Report a Problem" : {
       "localizations" : {
         "de" : {
@@ -1223,6 +1447,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ampliar o texto"
+          }
+        }
+      }
+    },
+    "female" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weiblich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "féminin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "femminile"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "feminino"
+          }
+        }
+      }
+    },
+    "male" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "männlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masculin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "maschile"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masculino"
           }
         }
       }

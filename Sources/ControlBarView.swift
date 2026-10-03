@@ -112,7 +112,7 @@ struct ControlBarView: View {
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showSettings, arrowEdge: .top) {
-                SettingsPopoverView(vm: vm)
+                SettingsPopoverView(vm: vm, model: vm.kokoroModel)
             }
 
             Text(verbatim: AppVersion.label)
@@ -153,52 +153,25 @@ enum AppVersion {
 
 struct SettingsPopoverView: View {
     @ObservedObject var vm: PDFViewModel
+    // Observed so the popover updates when the Kokoro download finishes.
+    @ObservedObject var model: KokoroModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Speech")
                 .font(.headline)
 
-            // Engine picker — only show if Kokoro is reachable
-            if vm.serverReachable {
-                Picker("Engine", selection: $vm.engineType) {
-                    ForEach(EngineType.allCases) { e in
-                        Text(e.rawValue).tag(e)
-                    }
-                }
-                .pickerStyle(.segmented)
+            Picker("Engine", selection: $vm.engineType) {
+                Text(verbatim: "macOS").tag(EngineType.macOS)
+                Text(verbatim: "Kokoro").tag(EngineType.kokoro)
             }
+            .pickerStyle(.segmented)
 
             if vm.engineType == .kokoro {
-                Divider()
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Kokoro Voice").font(.subheadline).foregroundStyle(.secondary)
-                    HStack {
-                        Picker("Voice", selection: $vm.kokoroVoice) {
-                            if vm.kokoroVoices.isEmpty {
-                                Text(vm.kokoroVoice).tag(vm.kokoroVoice)
-                            } else {
-                                ForEach(vm.kokoroVoices, id: \.self) { v in
-                                    Text(v).tag(v)
-                                }
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .frame(maxWidth: 220)
-
-                        Button {
-                            Task { await vm.refreshKokoroVoices() }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        .buttonStyle(.plain)
-                        .help("Reload voices")
-                    }
-                }
+                KokoroSettingsView(vm: vm, model: model)
             }
 
-            if vm.engineType == .macOS {
+            Group {
                 Divider()
 
                 // Language selection
@@ -219,46 +192,48 @@ struct SettingsPopoverView: View {
                     .frame(maxWidth: 300)
                 }
 
-                Divider()
+                if !vm.usesKokoro {
+                    Divider()
 
-                // Voice selection (filtered by language)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Voice").font(.subheadline).foregroundStyle(.secondary)
+                    // macOS voice, also used when Kokoro cannot speak the language
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Voice").font(.subheadline).foregroundStyle(.secondary)
 
-                    if !vm.filteredVoices.contains(where: { $0.tier == .premium }) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("No premium voices for this language")
-                                    .font(.caption).bold()
-                                Button("Download voices…") {
-                                    openVoiceSettings()
+                        if !vm.filteredVoices.contains(where: { $0.tier == .premium }) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.orange)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("No premium voices for this language")
+                                        .font(.caption).bold()
+                                    Button("Download voices…") {
+                                        openVoiceSettings()
+                                    }
+                                    .font(.caption)
                                 }
-                                .font(.caption)
                             }
+                            .padding(8)
+                            .background(.orange.opacity(0.1))
+                            .cornerRadius(8)
                         }
-                        .padding(8)
-                        .background(.orange.opacity(0.1))
-                        .cornerRadius(8)
-                    }
 
-                    HStack {
-                        Picker("Voice", selection: $vm.selectedVoiceID) {
-                            ForEach(vm.filteredVoices) { v in
-                                Text("\(v.name) – \(v.tier.label)")
-                                    .foregroundStyle(tierColor(v.tier))
-                                    .tag(Optional(v.id))
+                        HStack {
+                            Picker("Voice", selection: $vm.selectedVoiceID) {
+                                ForEach(vm.filteredVoices) { v in
+                                    Text("\(v.name) – \(v.tier.label)")
+                                        .foregroundStyle(tierColor(v.tier))
+                                        .tag(Optional(v.id))
+                                }
                             }
-                        }
-                        .pickerStyle(.menu)
-                        .frame(maxWidth: 280)
+                            .pickerStyle(.menu)
+                            .frame(maxWidth: 280)
 
-                        Button(action: vm.refreshVoices) {
-                            Image(systemName: "arrow.clockwise")
+                            Button(action: vm.refreshVoices) {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                            .buttonStyle(.plain)
+                            .help("Reload voices")
                         }
-                        .buttonStyle(.plain)
-                        .help("Reload voices")
                     }
                 }
             }
@@ -288,5 +263,84 @@ struct SettingsPopoverView: View {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension") {
             NSWorkspace.shared.open(url)
         }
+    }
+}
+
+// MARK: - Kokoro
+
+// Download, voice for the document's language and storage of the local
+// Kokoro model.
+struct KokoroSettingsView: View {
+    @ObservedObject var vm: PDFViewModel
+    @ObservedObject var model: KokoroModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            switch model.state {
+            case .notInstalled:
+                downloadPrompt(error: nil)
+            case .failed(let message):
+                downloadPrompt(error: message)
+            case .downloading(let fraction):
+                ProgressView(value: fraction) {
+                    Text("Downloading Kokoro…").font(.caption)
+                }
+                Button("Cancel") { model.cancelDownload() }
+                    .font(.caption)
+            case .extracting:
+                ProgressView {
+                    Text("Installing…").font(.caption)
+                }
+            case .installed:
+                if KokoroTTSEngine.supports(vm.effectiveLanguage ?? "en") {
+                    Picker("Voice", selection: Binding(
+                        get: { vm.effectiveKokoroVoice },
+                        set: { vm.kokoroVoice = $0 }
+                    )) {
+                        ForEach(vm.kokoroVoicesForLanguage, id: \.self) { code in
+                            Text(verbatim: KokoroVoice.displayName(code)).tag(code)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: 280)
+                } else {
+                    Text("Kokoro does not speak \(languageName); the macOS voice below is used.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Text("Model size: \(Self.size(model.installedBytes))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Remove", role: .destructive) { vm.removeKokoroModel() }
+                        .font(.caption)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func downloadPrompt(error: String?) -> some View {
+        Text("Kokoro is a natural-sounding voice model that runs on this Mac. It needs a one-time download.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if let error {
+            Text(verbatim: error)
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+        Button("Download Kokoro (\(Self.size(KokoroModel.downloadBytes)))") { model.download() }
+    }
+
+    private var languageName: String {
+        let code = vm.effectiveLanguage ?? "en"
+        return Locale.current.localizedString(forLanguageCode: code) ?? code
+    }
+
+    private static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }

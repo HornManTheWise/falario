@@ -13,10 +13,19 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: true
     LOCALIZATION_PREFERS_STRING_CATALOGS: true
 
+packages:
+  # Local neural TTS (Kokoro) on ONNX Runtime; static xcframeworks.
+  SherpaOnnx:
+    url: https://github.com/k2-fsa/sherpa-onnx
+    exactVersion: 1.13.8
+
 targets:
   Falario:
     type: application
     platform: macOS
+    dependencies:
+      - package: SherpaOnnx
+        product: sherpa-onnx
     sources:
       - path: Sources
       - path: Assets.xcassets

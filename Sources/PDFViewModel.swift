@@ -33,7 +33,6 @@ final class PDFViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(zoomToText, forKey: "zoomToText") }
     }
     @Published var fileName: String = "Falario"
-    @Published var serverReachable: Bool = false
     @Published var debugClickInfo: String = ""
     @Published var errorMessage: String?
 
@@ -55,19 +54,13 @@ final class PDFViewModel: ObservableObject {
     @Published var engineType: EngineType = .macOS {
         didSet {
             UserDefaults.standard.set(engineType.rawValue, forKey: "engineType")
-            if oldValue != engineType {
-                stopAllEngines()
-                if engineType == .kokoro { Task { await refreshKokoroVoices() } }
-            }
+            if oldValue != engineType { stopAllEngines() }
         }
     }
-    @Published var kokoroVoices: [String] = []
     @Published var recentPDFs: [RecentPDF] = []
-    @Published var kokoroVoice: String = "af_sky" {
-        didSet {
-            UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice")
-            kokoroEngine.voice = kokoroVoice
-        }
+    // Chosen Kokoro voice; a language without it falls back to its first voice.
+    @Published var kokoroVoice: String = KokoroVoice.defaultCode {
+        didSet { UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice") }
     }
 
     var effectiveLanguage: String? { manualLanguage ?? detectedLanguage }
@@ -83,9 +76,24 @@ final class PDFViewModel: ObservableObject {
     }
 
     let macOSEngine = MacOSTTSEngine()
-    let kokoroEngine = KokoroTTSEngine()
+    let kokoroModel = KokoroModel()
+    lazy var kokoroEngine = KokoroTTSEngine(model: kokoroModel)
     private var playTask: Task<Void, Never>?
-    private var activeEngine: TTSEngine { engineType == .macOS ? macOSEngine : kokoroEngine }
+
+    // Kokoro when chosen, installed and able to speak the document's
+    // language; otherwise the macOS voices.
+    var usesKokoro: Bool {
+        engineType == .kokoro && kokoroModel.state == .installed
+            && KokoroTTSEngine.supports(effectiveLanguage ?? "en")
+    }
+    private var activeEngine: TTSEngine { usesKokoro ? kokoroEngine : macOSEngine }
+
+    // Kokoro voices for the document's language and the one in use.
+    var kokoroVoicesForLanguage: [String] { KokoroVoice.voices(for: effectiveLanguage) }
+    var effectiveKokoroVoice: String {
+        let voices = kokoroVoicesForLanguage
+        return voices.contains(kokoroVoice) ? kokoroVoice : (voices.first ?? KokoroVoice.defaultCode)
+    }
     private var activeScopedURL: URL?
     private var figuresByParagraph: [Int: [PageFigure]] = [:]
     private var figureImageCache: [Int: NSImage] = [:]
@@ -111,22 +119,18 @@ final class PDFViewModel: ObservableObject {
 
         macOSEngine.voiceIdentifier = selectedVoiceID
 
-        if let savedKokoroVoice = defaults.string(forKey: "kokoroVoice") {
+        if let savedKokoroVoice = defaults.string(forKey: "kokoroVoice"),
+           KokoroVoice.codes.contains(savedKokoroVoice) {
             kokoroVoice = savedKokoroVoice
         }
-        kokoroEngine.voice = kokoroVoice
 
         loadRecents()
-
-        Task { await monitorServerHealth() }
     }
 
-    func refreshKokoroVoices() async {
-        let voices = await kokoroEngine.fetchAvailableVoices()
-        kokoroVoices = voices
-        if !voices.isEmpty, !voices.contains(kokoroVoice) {
-            kokoroVoice = voices.first ?? kokoroVoice
-        }
+    func removeKokoroModel() {
+        stopAllEngines()
+        kokoroEngine.unload()
+        kokoroModel.remove()
     }
 
     private func stopAllEngines() {
@@ -381,7 +385,9 @@ final class PDFViewModel: ObservableObject {
         var lines = [
             "Falario \(AppVersion.label)",
             "macOS \(os)",
-            "Engine: \(engineType.rawValue), voice: \(engineType == .macOS ? (selectedVoiceID ?? "none") : kokoroVoice)",
+            "Engine: \(usesKokoro ? "Kokoro" : "macOS") (chosen: \(engineType.rawValue), Kokoro model: \(kokoroModel.state == .installed ? "installed" : "not installed")), "
+                + "voice: \(usesKokoro ? effectiveKokoroVoice : (selectedVoiceID ?? "none"))",
+            "Mac: \(ProcessInfo.processInfo.processorCount) cores, \(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB RAM",
             "Language: \(effectiveLanguage ?? "unknown")\(manualLanguage == nil ? " (detected)" : " (manual)")",
             "Speed: \(speed), paragraph pause: \(paragraphPause) s, zoom to text: \(zoomToText ? "on" : "off")",
         ]
@@ -485,6 +491,8 @@ final class PDFViewModel: ObservableObject {
         guard !chunks.isEmpty else { return }
         isPlaying = true
         cursorHighlight = nil
+        kokoroEngine.language = effectiveLanguage ?? "en"
+        kokoroEngine.voice = effectiveKokoroVoice
 
         let startOffset = startOffsetInFirstChunk
         startOffsetInFirstChunk = 0
@@ -523,27 +531,24 @@ final class PDFViewModel: ObservableObject {
                     // so a page break causes no pause.
                     if runsOn, index == phrases.count - 1, let next = nextChunk,
                        let first = TextExtractor.splitPhrases(next.text).first {
-                        let continuation = TextExtractor.segments(
-                            chunkText: next.text,
-                            phraseOffsetInChunk: first.offset,
-                            phraseLength: first.length,
-                            italicRanges: next.italicRanges
-                        )
-                        let hyphenated = TextExtractor.isHyphenatedBreak(chunk.text, next.text)
-                        segments = TextExtractor.joinAcrossBreak(segments, continuation, hyphenated: hyphenated)
+                        segments = Self.joined(segments, chunk: chunk, continuedBy: next, phrase: first)
                         if let more = phraseSelection(next, offset: first.offset, length: first.length) {
                             if let highlight { highlight.add(more) } else { highlight = more }
                         }
                         spokenAhead = 1
                     }
                     readingHighlight = highlight
+                    if let upcoming = Self.upcomingSegments(after: index, of: phrases, in: chunk,
+                                                            next: nextChunk, runsOn: runsOn) {
+                        activeEngine.prefetch(segments: upcoming, speed: speed)
+                    }
 
                     do {
                         try await activeEngine.speak(segments: segments, speed: speed)
                     } catch {
                         if Task.isCancelled { break }
-                        if engineType == .kokoro {
-                            errorMessage = String(localized: "Kokoro unreachable — switching to macOS speech.")
+                        if usesKokoro {
+                            errorMessage = String(localized: "Kokoro could not speak this text — switching to macOS speech.")
                             engineType = .macOS
                         } else {
                             errorMessage = String(localized: "Speech failed: \(error.localizedDescription)")
@@ -587,6 +592,38 @@ final class PDFViewModel: ObservableObject {
         return seconds
     }
 
+    private typealias Phrase = (phrase: String, offset: Int, length: Int)
+
+    private static func segments(of phrase: Phrase, in chunk: TextChunk) -> [SpeechSegment] {
+        TextExtractor.segments(chunkText: chunk.text, phraseOffsetInChunk: phrase.offset,
+                               phraseLength: phrase.length, italicRanges: chunk.italicRanges)
+    }
+
+    // A chunk's last phrase joined with the first phrase of the chunk its
+    // sentence runs on into.
+    private static func joined(_ segments: [SpeechSegment], chunk: TextChunk,
+                               continuedBy next: TextChunk, phrase: Phrase) -> [SpeechSegment] {
+        TextExtractor.joinAcrossBreak(segments, Self.segments(of: phrase, in: next),
+                                      hyphenated: TextExtractor.isHyphenatedBreak(chunk.text, next.text))
+    }
+
+    // Speech of the phrase after `index`, prepared while this one plays.
+    private static func upcomingSegments(after index: Int, of phrases: [Phrase], in chunk: TextChunk,
+                                         next: TextChunk?, runsOn: Bool) -> [SpeechSegment]? {
+        let following = index + 1
+        if following < phrases.count {
+            let segments = Self.segments(of: phrases[following], in: chunk)
+            guard runsOn, following == phrases.count - 1, let next,
+                  let first = TextExtractor.splitPhrases(next.text).first else { return segments }
+            return joined(segments, chunk: chunk, continuedBy: next, phrase: first)
+        }
+        // The next chunk's first phrase, unless it was spoken with this one.
+        guard let next, !runsOn else { return nil }
+        let nextPhrases = TextExtractor.splitPhrases(next.text)
+        guard let first = nextPhrases.first else { return nil }
+        return Self.segments(of: first, in: next)
+    }
+
     // The sentence continues in the next chunk: same paragraph and no
     // sentence end, e.g. across a page break or a skipped figure.
     private static func sentenceRunsOn(from chunk: TextChunk, to next: TextChunk) -> Bool {
@@ -625,16 +662,6 @@ final class PDFViewModel: ObservableObject {
         jumpTo(index: currentChunkIndex - 1)
     }
 
-    private func monitorServerHealth() async {
-        while true {
-            let wasReachable = serverReachable
-            serverReachable = await kokoroEngine.isReachable()
-            if serverReachable && !wasReachable && kokoroVoices.isEmpty {
-                await refreshKokoroVoices()
-            }
-            try? await Task.sleep(for: .seconds(30))
-        }
-    }
 }
 
 struct FigureImage: Identifiable {
