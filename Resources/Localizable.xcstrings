@@ -23,6 +23,34 @@
         }
       }
     },
+    "Attach a PDF excerpt (current page and its neighbours)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Auszug anhängen (aktuelle Seite und Nachbarseiten)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre un extrait PDF (page actuelle et pages voisines)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allega un estratto PDF (pagina corrente e pagine vicine)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anexar um excerto PDF (página atual e páginas vizinhas)"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "de" : {
@@ -103,6 +131,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Básico"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         }
       }
@@ -387,6 +443,62 @@
         }
       }
     },
+    "Include diagnostics for the current page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnose der aktuellen Seite anhängen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre le diagnostic de la page actuelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includi la diagnostica della pagina corrente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir o diagnóstico da página atual"
+          }
+        }
+      }
+    },
+    "Include page text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitentext einschliessen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclure le texte de la page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includi il testo della pagina"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir o texto da página"
+          }
+        }
+      }
+    },
     "Kokoro Voice" : {
       "localizations" : {
         "de" : {
@@ -555,6 +667,34 @@
         }
       }
     },
+    "Only for documents you may share. Falario shows the excerpt in Finder for you to drag into the issue; it is removed from the issue after analysis." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für Dokumente, die geteilt werden dürfen. Falario zeigt den Auszug im Finder zum Hineinziehen ins Issue; nach der Analyse wird er daraus entfernt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement pour les documents que vous pouvez partager. Falario affiche l'extrait dans le Finder pour que vous le glissiez dans l'issue ; il en est retiré après l'analyse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo per documenti che si possono condividere. Falario mostra l'estratto nel Finder da trascinare nella issue; dopo l'analisi viene rimosso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apenas para documentos que podem ser partilhados. O Falario mostra o excerto no Finder para o arrastar para o issue; é removido após a análise."
+          }
+        }
+      }
+    },
     "Open PDF…" : {
       "localizations" : {
         "de" : {
@@ -607,6 +747,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abra um PDF para começar"
+          }
+        }
+      }
+    },
+    "Open on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir sur GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri su GitHub"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir no GitHub"
           }
         }
       }
@@ -695,6 +863,34 @@
         }
       }
     },
+    "Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pré-visualização"
+          }
+        }
+      }
+    },
     "Recently Opened" : {
       "localizations" : {
         "de" : {
@@ -747,6 +943,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recarregar vozes"
+          }
+        }
+      }
+    },
+    "Report a Problem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicar um problema"
+          }
+        }
+      }
+    },
+    "Report a Problem…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicar um problema…"
           }
         }
       }
@@ -863,6 +1115,34 @@
         }
       }
     },
+    "The report opens as a new issue on GitHub. Nothing is sent until you submit it there; you need a GitHub account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bericht öffnet sich als neues Issue auf GitHub. Gesendet wird erst, wenn es dort abgeschickt wird; dafür ist ein GitHub-Konto nötig."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rapport s'ouvre comme nouvelle issue sur GitHub. Rien n'est envoyé avant que vous ne la soumettiez ; un compte GitHub est nécessaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rapporto si apre come nuova issue su GitHub. Non viene inviato nulla finché non la si invia lì; serve un account GitHub."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O relatório abre como novo issue no GitHub. Nada é enviado até ser submetido lá; é necessária uma conta GitHub."
+          }
+        }
+      }
+    },
     "Voice" : {
       "localizations" : {
         "de" : {
@@ -887,6 +1167,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz"
+          }
+        }
+      }
+    },
+    "What happened, and what did you expect?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ist passiert, und was wäre richtig gewesen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que s'est-il passé et à quoi vous attendiez-vous ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa è successo e cosa ci si aspettava?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que aconteceu e o que era esperado?"
           }
         }
       }

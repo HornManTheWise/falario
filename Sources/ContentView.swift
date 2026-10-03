@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var readingFrame: CGRect?
     // Figures the user closed; they stay hidden until other figures come up.
     @State private var hiddenFigureIDs: [Int] = []
+    @State private var showProblemReport = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,6 +22,12 @@ struct ContentView: View {
             ControlBarView(vm: vm)
         }
         .navigationTitle(vm.fileName)
+        .sheet(isPresented: $showProblemReport) {
+            ProblemReportView(vm: vm)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .reportProblem)) { _ in
+            showProblemReport = true
+        }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },
             set: { if !$0 { vm.errorMessage = nil } }

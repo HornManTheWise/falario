@@ -349,19 +349,50 @@ final class PDFViewModel: ObservableObject {
     // Copies a report of how the current chunk's page is analysed, so a
     // misdetected figure can be diagnosed without the PDF.
     func copyPageDiagnostics() {
-        guard let doc = pdfDocument else { return }
-        let pageIndex = currentChunkIndex < chunks.count ? chunks[currentChunkIndex].pageIndex : 0
-        var report = "Falario \(AppVersion.label)\n"
-        report += TextExtractor.diagnostics(for: doc, pageIndex: pageIndex)
+        guard let report = pageDiagnostics(includeText: true) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("Falario \(AppVersion.label)\n" + report, forType: .string)
+        debugClickInfo = "Diagnostics for page \(currentPageIndex + 1) copied"
+    }
+
+    var currentPageIndex: Int {
+        currentChunkIndex < chunks.count ? chunks[currentChunkIndex].pageIndex : 0
+    }
+
+    // Report for the current chunk's page; nil without a document.
+    func pageDiagnostics(includeText: Bool) -> String? {
+        guard let doc = pdfDocument else { return nil }
+        let pageIndex = currentPageIndex
+        var report = TextExtractor.diagnostics(for: doc, pageIndex: pageIndex, includeText: includeText)
         report += "Chunks on page:\n"
         for (i, chunk) in chunks.enumerated() where chunk.pageIndex == pageIndex {
-            report += "  \(i) paragraph \(chunk.paragraphID)\(chunk.isHeading ? " heading" : ""): \(chunk.text.prefix(60))\n"
+            let text = includeText ? String(chunk.text.prefix(60)) : "<\(chunk.text.count) chars>"
+            let kind = (chunk.isHeading ? " heading" : "") + (chunk.isQuote ? " quote" : "")
+            report += "  \(i) paragraph \(chunk.paragraphID)\(kind): \(text)\n"
         }
         let figures = figuresByParagraph.values.flatMap { $0 }.filter { $0.pageIndex == pageIndex }
         report += "Figures on page: " + figures.map { "\($0.kind) -> paragraph \($0.paragraphID)" }.joined(separator: ", ") + "\n"
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(report, forType: .string)
-        debugClickInfo = "Diagnostics for page \(pageIndex + 1) copied"
+        return report
+    }
+
+    // Settings and state that help reproduce a problem; no document content.
+    var environmentSummary: String {
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        var lines = [
+            "Falario \(AppVersion.label)",
+            "macOS \(os)",
+            "Engine: \(engineType.rawValue), voice: \(engineType == .macOS ? (selectedVoiceID ?? "none") : kokoroVoice)",
+            "Language: \(effectiveLanguage ?? "unknown")\(manualLanguage == nil ? " (detected)" : " (manual)")",
+            "Speed: \(speed), paragraph pause: \(paragraphPause) s, zoom to text: \(zoomToText ? "on" : "off")",
+        ]
+        if let doc = pdfDocument {
+            lines.append("Document: \(doc.pageCount) pages, \(chunks.count) chunks, "
+                         + "\(figuresByParagraph.values.reduce(0) { $0 + $1.count }) figures, "
+                         + "current page \(currentPageIndex + 1)")
+        } else {
+            lines.append("No document open")
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Click handling

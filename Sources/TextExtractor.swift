@@ -314,8 +314,9 @@ enum TextExtractor {
 
     // Plain-text report of how a page is analysed, for tuning figure
     // detection from a user's report. Graphic regions are not filtered for
-    // recurrence here (that needs the whole document).
-    static func diagnostics(for doc: PDFDocument, pageIndex: Int) -> String {
+    // recurrence here (that needs the whole document). Without text, lines
+    // show only their length.
+    static func diagnostics(for doc: PDFDocument, pageIndex: Int, includeText: Bool = true) -> String {
         guard let page = doc.page(at: pageIndex) else { return "No page \(pageIndex + 1)\n" }
         func fmt(_ r: CGRect) -> String {
             r.isNull ? "null" : String(format: "x %.0f-%.0f y %.0f-%.0f", r.minX, r.maxX, r.minY, r.maxY)
@@ -342,7 +343,8 @@ enum TextExtractor {
             if line.isFormula { flags += "M" }
             if isCaption(line.text) { flags += "C" }
             if detectHeading(line.text) { flags += "H" }
-            out += "  \(i) [\(flags)] \(fmt(line.rect)) \(line.text.prefix(70))\n"
+            let text = includeText ? String(line.text.prefix(70)) : "<\(line.range.length) chars>"
+            out += "  \(i) [\(flags)] \(fmt(line.rect)) \(text)\n"
         }
         return out
     }
