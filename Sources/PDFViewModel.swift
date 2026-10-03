@@ -1,0 +1,505 @@
+import AppKit
+import Combine
+import Foundation
+import NaturalLanguage
+import PDFKit
+
+@MainActor
+final class PDFViewModel: ObservableObject {
+    @Published var pdfDocument: PDFDocument?
+    @Published var chunks: [TextChunk] = []
+    @Published var currentChunkIndex: Int = 0 {
+        didSet { updateReadingHighlight() }
+    }
+    @Published var readingHighlight: PDFSelection?
+    @Published var cursorHighlight: PDFSelection?
+    @Published var pendingDestination: PDFDestination?
+    @Published var isPlaying: Bool = false
+    @Published var speed: Double = 1.0 {
+        didSet { UserDefaults.standard.set(speed, forKey: "speed") }
+    }
+    @Published var fileName: String = "Falario"
+    @Published var serverReachable: Bool = false
+    @Published var debugClickInfo: String = ""
+    @Published var errorMessage: String?
+
+    @Published var detectedLanguage: String?
+    @Published var manualLanguage: String? {
+        didSet {
+            UserDefaults.standard.set(manualLanguage, forKey: "manualLanguage")
+            updateFilteredVoices()
+        }
+    }
+    @Published var allVoices: [VoiceInfo] = []
+    @Published var filteredVoices: [VoiceInfo] = []
+    @Published var selectedVoiceID: String? {
+        didSet {
+            UserDefaults.standard.set(selectedVoiceID, forKey: "selectedVoiceID")
+            macOSEngine.voiceIdentifier = selectedVoiceID
+        }
+    }
+    @Published var engineType: EngineType = .macOS {
+        didSet {
+            UserDefaults.standard.set(engineType.rawValue, forKey: "engineType")
+            if oldValue != engineType {
+                stopAllEngines()
+                if engineType == .kokoro { Task { await refreshKokoroVoices() } }
+            }
+        }
+    }
+    @Published var kokoroVoices: [String] = []
+    @Published var recentPDFs: [RecentPDF] = []
+    @Published var kokoroVoice: String = "af_sky" {
+        didSet {
+            UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice")
+            kokoroEngine.voice = kokoroVoice
+        }
+    }
+
+    var effectiveLanguage: String? { manualLanguage ?? detectedLanguage }
+
+    var availableLanguages: [(code: String, name: String)] {
+        let codes = Set(allVoices.map { String($0.language.prefix(2)) })
+        return codes
+            .compactMap { code -> (String, String)? in
+                guard let name = Locale.current.localizedString(forLanguageCode: code) else { return nil }
+                return (code, name)
+            }
+            .sorted { $0.name < $1.name }
+    }
+
+    let macOSEngine = MacOSTTSEngine()
+    let kokoroEngine = KokoroTTSEngine()
+    private var playTask: Task<Void, Never>?
+    private var activeEngine: TTSEngine { engineType == .macOS ? macOSEngine : kokoroEngine }
+    private var activeScopedURL: URL?
+
+    init() {
+        allVoices = VoiceInfo.loadAll()
+        filteredVoices = allVoices
+
+        let defaults = UserDefaults.standard
+        if let savedSpeed = defaults.object(forKey: "speed") as? Double { speed = savedSpeed }
+        manualLanguage = defaults.string(forKey: "manualLanguage")
+        if let raw = defaults.string(forKey: "engineType"),
+           let engine = EngineType(rawValue: raw) { engineType = engine }
+
+        let savedVoice = defaults.string(forKey: "selectedVoiceID")
+        if let saved = savedVoice, allVoices.contains(where: { $0.id == saved }) {
+            selectedVoiceID = saved
+        } else {
+            selectedVoiceID = allVoices.first?.id
+        }
+
+        macOSEngine.voiceIdentifier = selectedVoiceID
+
+        if let savedKokoroVoice = defaults.string(forKey: "kokoroVoice") {
+            kokoroVoice = savedKokoroVoice
+        }
+        kokoroEngine.voice = kokoroVoice
+
+        loadRecents()
+
+        Task { await monitorServerHealth() }
+    }
+
+    func refreshKokoroVoices() async {
+        let voices = await kokoroEngine.fetchAvailableVoices()
+        kokoroVoices = voices
+        if !voices.isEmpty, !voices.contains(kokoroVoice) {
+            kokoroVoice = voices.first ?? kokoroVoice
+        }
+    }
+
+    private func stopAllEngines() {
+        playTask?.cancel()
+        playTask = nil
+        macOSEngine.stop()
+        kokoroEngine.stop()
+        isPlaying = false
+    }
+
+    func refreshVoices() {
+        allVoices = VoiceInfo.loadAll()
+        updateFilteredVoices()
+    }
+
+    // MARK: - PDF loading
+
+    func openPDF() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        rememberRecent(url: url)
+        loadPDF(from: url)
+    }
+
+    func openRecent(_ recent: RecentPDF) {
+        guard let url = recent.resolveURL() else {
+            errorMessage = String(localized: "File no longer available: \(recent.displayName)")
+            return
+        }
+        guard url.startAccessingSecurityScopedResource() else {
+            errorMessage = String(localized: "No access to: \(recent.displayName)")
+            return
+        }
+        if let old = activeScopedURL { old.stopAccessingSecurityScopedResource() }
+        activeScopedURL = url
+        rememberRecent(url: url)
+        loadPDF(from: url)
+    }
+
+    func clearRecents() {
+        recentPDFs = []
+        UserDefaults.standard.removeObject(forKey: "recentPDFs")
+    }
+
+    private func rememberRecent(url: URL) {
+        guard let bookmark = try? url.bookmarkData(
+            options: .withSecurityScope,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        ) else { return }
+
+        let entry = RecentPDF(
+            displayName: url.deletingPathExtension().lastPathComponent,
+            path: url.path,
+            bookmark: bookmark
+        )
+        var updated = recentPDFs.filter { $0.path != url.path }
+        updated.insert(entry, at: 0)
+        if updated.count > 10 { updated = Array(updated.prefix(10)) }
+        recentPDFs = updated
+        saveRecents()
+    }
+
+    private func saveRecents() {
+        if let data = try? JSONEncoder().encode(recentPDFs) {
+            UserDefaults.standard.set(data, forKey: "recentPDFs")
+        }
+    }
+
+    private func loadRecents() {
+        guard let data = UserDefaults.standard.data(forKey: "recentPDFs"),
+              let list = try? JSONDecoder().decode([RecentPDF].self, from: data)
+        else { return }
+        recentPDFs = list
+    }
+
+    private func loadPDF(from url: URL) {
+        guard let doc = PDFDocument(url: url) else { return }
+        stop()
+        Self.stripInternalGoToLinks(doc)
+        pdfDocument = doc
+        fileName = url.deletingPathExtension().lastPathComponent
+        chunks = []
+        currentChunkIndex = 0
+        cursorHighlight = nil
+
+        // Text extraction happens off-main. We re-open the PDF in the detached
+        // task so we don't capture the non-Sendable PDFDocument instance — the
+        // bytes are cached by the OS so this is cheap.
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let bgDoc = PDFDocument(url: url) else { return }
+            let sample = Self.sampleText(doc: bgDoc, maxChars: 2000)
+            let lang = Self.detectLanguageStatic(from: sample)
+            let newChunks = Self.extractChunksStatic(from: bgDoc)
+            await MainActor.run {
+                guard let self else { return }
+                self.detectedLanguage = lang
+                self.manualLanguage = nil
+                self.updateFilteredVoices()
+                self.chunks = newChunks
+            }
+        }
+    }
+
+    // Remove internal GoTo link annotations so clicking a chapter heading in the
+    // body doesn't jump back to the table of contents. External URL links are
+    // preserved.
+    private static func stripInternalGoToLinks(_ doc: PDFDocument) {
+        for i in 0..<doc.pageCount {
+            guard let page = doc.page(at: i) else { continue }
+            for annot in page.annotations where annot.type == "Link" {
+                if annot.action is PDFActionGoTo {
+                    page.removeAnnotation(annot)
+                }
+            }
+        }
+    }
+
+    private nonisolated static func sampleText(doc: PDFDocument, maxChars: Int) -> String {
+        var sample = ""
+        for i in 0..<min(doc.pageCount, 8) {
+            if let page = doc.page(at: i), let text = page.string {
+                sample += text + "\n"
+                if sample.count > maxChars { break }
+            }
+        }
+        return String(sample.prefix(maxChars))
+    }
+
+    private nonisolated static func detectLanguageStatic(from text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return recognizer.dominantLanguage?.rawValue
+    }
+
+    private nonisolated static func extractChunksStatic(from doc: PDFDocument) -> [TextChunk] {
+        TextExtractor.extractChunks(from: doc)
+    }
+
+    private func updateFilteredVoices() {
+        guard let lang = effectiveLanguage else {
+            filteredVoices = allVoices; autoSelectBestVoice(); return
+        }
+        filteredVoices = allVoices.filter { $0.language.hasPrefix(lang) }
+        if filteredVoices.isEmpty { filteredVoices = allVoices }
+        autoSelectBestVoice()
+    }
+
+    private func autoSelectBestVoice() {
+        if let current = selectedVoiceID, filteredVoices.contains(where: { $0.id == current }) { return }
+        selectedVoiceID = filteredVoices.first?.id
+    }
+
+    // MARK: - Highlights
+
+    private func selectionForRange(pageIndex: Int, range: NSRange) -> PDFSelection? {
+        guard let page = pdfDocument?.page(at: pageIndex) else { return nil }
+        return page.selection(for: range)
+    }
+
+    private func updateReadingHighlight() {
+        guard currentChunkIndex < chunks.count else { readingHighlight = nil; return }
+        let chunk = chunks[currentChunkIndex]
+        readingHighlight = selectionForRange(pageIndex: chunk.pageIndex, range: chunk.rangeInPage)
+    }
+
+    private func setReadingHighlight(pageIndex: Int, range: NSRange) {
+        readingHighlight = selectionForRange(pageIndex: pageIndex, range: range)
+    }
+
+    // MARK: - Click handling
+
+    // Offset within the starting chunk (UTF-16) — set when the user clicks into
+    // the middle of a chunk. play() skips phrases that end before this offset.
+    private var startOffsetInFirstChunk: Int = 0
+
+    func handleClickOnPage(pageIndex: Int, characterIndex: Int) {
+        let pageChunks = chunks.enumerated()
+            .filter { $0.element.pageIndex == pageIndex }
+            .map { (offset: $0.offset, chunk: $0.element) }
+
+        guard !pageChunks.isEmpty else {
+            debugClickInfo = "Seite \(pageIndex): keine Chunks"
+            return
+        }
+
+        var best = pageChunks[0]
+        for pc in pageChunks {
+            let range = pc.chunk.rangeInPage
+            if characterIndex >= range.location && characterIndex < range.location + range.length {
+                best = pc
+                break
+            }
+            if characterIndex >= range.location {
+                best = pc
+            }
+        }
+
+        debugClickInfo = "S.\(pageIndex) Chunk \(best.offset): \(String(best.chunk.text.prefix(40)))…"
+
+        if let page = pdfDocument?.page(at: pageIndex),
+           let pageText = page.string {
+            let len = min(50, max(0, (pageText as NSString).length - characterIndex))
+            if len > 0 {
+                cursorHighlight = page.selection(for: NSRange(location: characterIndex, length: len))
+            }
+        }
+
+        let offsetInChunk = max(0, characterIndex - best.chunk.rangeInPage.location)
+        let wasPlaying = isPlaying
+        if wasPlaying { pause() }
+        currentChunkIndex = best.offset
+        startOffsetInFirstChunk = offsetInChunk
+        if wasPlaying { play() }
+    }
+
+    // MARK: - Outline navigation
+
+    func navigateTo(destination: PDFDestination) {
+        pendingDestination = destination
+        guard let page = destination.page, let doc = pdfDocument else { return }
+        let pageIndex = doc.index(for: page)
+        let destY = destination.point.y
+
+        // Score each chunk on the page by vertical distance to destination,
+        // biased toward heading chunks when they're reasonably close.
+        var bestIdx: Int?
+        var bestScore = CGFloat.infinity
+        for (idx, chunk) in chunks.enumerated() where chunk.pageIndex == pageIndex {
+            guard let sel = page.selection(for: chunk.rangeInPage) else { continue }
+            let bounds = sel.bounds(for: page)
+            let dist: CGFloat
+            if destY > bounds.maxY { dist = destY - bounds.maxY }
+            else if destY < bounds.minY { dist = bounds.minY - destY }
+            else { dist = 0 }
+            // Headings within ~100pt of destination get a strong preference.
+            let score = (chunk.isHeading && dist < 100) ? dist - 60 : dist
+            if score < bestScore {
+                bestScore = score
+                bestIdx = idx
+            }
+        }
+        let targetIdx = bestIdx ?? chunks.firstIndex(where: { $0.pageIndex == pageIndex })
+        guard let idx = targetIdx else { return }
+
+        let wasPlaying = isPlaying
+        if isPlaying { pause() }
+        currentChunkIndex = idx
+        startOffsetInFirstChunk = 0
+        if wasPlaying { play() }
+    }
+
+    // MARK: - Playback
+
+    func togglePlayPause() { isPlaying ? pause() : play() }
+
+    func play() {
+        guard !chunks.isEmpty else { return }
+        isPlaying = true
+        cursorHighlight = nil
+
+        let startOffset = startOffsetInFirstChunk
+        startOffsetInFirstChunk = 0
+        let startIndex = currentChunkIndex
+
+        playTask = Task {
+            while currentChunkIndex < chunks.count {
+                if Task.isCancelled { break }
+                let chunk = chunks[currentChunkIndex]
+
+                if chunk.isHeading && currentChunkIndex > 0 {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if Task.isCancelled { break }
+                }
+
+                let phrases = TextExtractor.splitPhrases(chunk.text)
+                let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
+
+                for (_, offset, length) in phrases {
+                    if Task.isCancelled { break }
+                    // Skip phrases that end before the user's click offset
+                    if offset + length <= skipBelow { continue }
+
+                    let available = max(0, chunk.rangeInPage.length - offset)
+                    let phraseRange = NSRange(
+                        location: chunk.rangeInPage.location + offset,
+                        length: min(length, available)
+                    )
+                    setReadingHighlight(pageIndex: chunk.pageIndex, range: phraseRange)
+
+                    let segments = TextExtractor.segments(
+                        chunkText: chunk.text,
+                        phraseOffsetInChunk: offset,
+                        phraseLength: length,
+                        italicRanges: chunk.italicRanges
+                    )
+                    do {
+                        try await activeEngine.speak(segments: segments, speed: speed)
+                    } catch {
+                        if Task.isCancelled { break }
+                        if engineType == .kokoro {
+                            errorMessage = String(localized: "Kokoro unreachable — switching to macOS speech.")
+                            engineType = .macOS
+                        } else {
+                            errorMessage = String(localized: "Speech failed: \(error.localizedDescription)")
+                        }
+                        isPlaying = false
+                        return
+                    }
+                }
+
+                if Task.isCancelled { break }
+
+                if chunk.isHeading {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    if Task.isCancelled { break }
+                }
+
+                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
+                if let next = nextChunk, next.pageIndex != chunk.pageIndex {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+
+                currentChunkIndex += 1
+            }
+            if !Task.isCancelled && currentChunkIndex >= chunks.count {
+                currentChunkIndex = 0
+                isPlaying = false
+            }
+        }
+    }
+
+    func pause() {
+        playTask?.cancel()
+        playTask = nil
+        activeEngine.stop()
+        isPlaying = false
+    }
+
+    func stop() {
+        pause()
+        currentChunkIndex = 0
+        cursorHighlight = nil
+    }
+
+    func jumpTo(index: Int) {
+        let wasPlaying = isPlaying
+        pause()
+        currentChunkIndex = index
+        if wasPlaying { play() }
+    }
+
+    func skipForward() {
+        guard currentChunkIndex < chunks.count - 1 else { return }
+        jumpTo(index: currentChunkIndex + 1)
+    }
+
+    func skipBack() {
+        guard currentChunkIndex > 0 else { return }
+        jumpTo(index: currentChunkIndex - 1)
+    }
+
+    private func monitorServerHealth() async {
+        while true {
+            let wasReachable = serverReachable
+            serverReachable = await kokoroEngine.isReachable()
+            if serverReachable && !wasReachable && kokoroVoices.isEmpty {
+                await refreshKokoroVoices()
+            }
+            try? await Task.sleep(for: .seconds(30))
+        }
+    }
+}
+
+struct RecentPDF: Codable, Identifiable, Equatable {
+    var id: String { path }
+    let displayName: String
+    let path: String
+    let bookmark: Data
+
+    func resolveURL() -> URL? {
+        var stale = false
+        guard let url = try? URL(
+            resolvingBookmarkData: bookmark,
+            options: .withSecurityScope,
+            relativeTo: nil,
+            bookmarkDataIsStale: &stale
+        ) else { return nil }
+        return url
+    }
+}

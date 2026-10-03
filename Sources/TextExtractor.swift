@@ -1,0 +1,486 @@
+import AppKit
+import Foundation
+import PDFKit
+
+struct TextChunk {
+    let text: String
+    let pageIndex: Int
+    let rangeInPage: NSRange
+    let isHeading: Bool
+    // UTF-16 ranges within `text` that are italic in the source document.
+    let italicRanges: [NSRange]
+}
+
+// Pure text-processing layer. All methods are nonisolated so extraction can run
+// off the main thread; PDFDocument/PDFPage read access is thread-safe.
+enum TextExtractor {
+
+    // MARK: - Chunk extraction
+
+    static func extractChunks(from doc: PDFDocument) -> [TextChunk] {
+        var result: [TextChunk] = []
+        let recurringLines = detectRecurringHeadersFooters(doc: doc)
+        let bodyFontSize = detectBodyFontSize(doc: doc)
+
+        for pageIdx in 0..<doc.pageCount {
+            guard let page = doc.page(at: pageIdx),
+                  let fullPageText = page.string,
+                  !fullPageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { continue }
+
+            let smallFontRanges = bodyFontSize.map { smallFontIndices(for: page, bodySize: $0) } ?? IndexSet()
+            let largeFontRanges = bodyFontSize.map { largeFontIndices(for: page, bodySize: $0) } ?? IndexSet()
+            let italicPageRanges = italicIndices(for: page)
+            let ns = fullPageText as NSString
+
+            var cursor = 0
+            var currentStart = -1
+            var currentEnd = -1
+
+            func flushCurrent() {
+                guard currentStart >= 0, currentEnd > currentStart else {
+                    currentStart = -1; currentEnd = -1; return
+                }
+                let range = NSRange(location: currentStart, length: currentEnd - currentStart)
+                let text = ns.substring(with: range)
+                let italics = localizedItalicRanges(pageItalics: italicPageRanges, chunkRange: range)
+                result.append(TextChunk(text: text, pageIndex: pageIdx,
+                                        rangeInPage: range, isHeading: false,
+                                        italicRanges: italics))
+                currentStart = -1; currentEnd = -1
+            }
+
+            let lines = fullPageText.components(separatedBy: .newlines)
+            for line in lines {
+                let lineNS = line as NSString
+                let lineLen = lineNS.length
+                let lineStart = cursor
+                cursor += lineLen + 1
+
+                let leadingLen = leadingWhitespaceUTF16Length(lineNS)
+                let trailingLen = trailingWhitespaceUTF16Length(lineNS)
+                guard lineLen > leadingLen + trailingLen else { continue }
+                let contentStart = lineStart + leadingLen
+                let contentLen = lineLen - leadingLen - trailingLen
+                let contentRange = NSRange(location: contentStart, length: contentLen)
+                let trimmed = ns.substring(with: contentRange)
+
+                let lineIdx = IndexSet(integersIn: contentStart..<(contentStart + contentLen))
+                let smallOverlap = smallFontRanges.intersection(lineIdx).count
+                let largeOverlap = largeFontRanges.intersection(lineIdx).count
+                let inSmallFont = smallOverlap * 2 > contentLen && contentLen > 0
+                let inLargeFont = largeOverlap * 2 > contentLen && contentLen > 0
+
+                if inSmallFont
+                    || shouldSkipLine(trimmed)
+                    || recurringLines.contains(normalizeForHeaderMatch(trimmed)) {
+                    flushCurrent()
+                    continue
+                }
+
+                if detectHeading(trimmed) || inLargeFont {
+                    flushCurrent()
+                    // Merge with the previous heading chunk if it's immediately
+                    // adjacent on this page (multi-line titles like
+                    // "1.4 Average Normal Stress in an / Axially Loaded Bar").
+                    if let last = result.last,
+                       last.isHeading,
+                       last.pageIndex == pageIdx,
+                       contentStart - (last.rangeInPage.location + last.rangeInPage.length) <= 3 {
+                        let mergedRange = NSRange(
+                            location: last.rangeInPage.location,
+                            length: contentStart + contentLen - last.rangeInPage.location
+                        )
+                        let mergedText = ns.substring(with: mergedRange)
+                        let italics = localizedItalicRanges(pageItalics: italicPageRanges,
+                                                            chunkRange: mergedRange)
+                        result[result.count - 1] = TextChunk(
+                            text: mergedText, pageIndex: pageIdx,
+                            rangeInPage: mergedRange, isHeading: true,
+                            italicRanges: italics
+                        )
+                    } else {
+                        let italics = localizedItalicRanges(pageItalics: italicPageRanges,
+                                                            chunkRange: contentRange)
+                        result.append(TextChunk(text: trimmed, pageIndex: pageIdx,
+                                                rangeInPage: contentRange, isHeading: true,
+                                                italicRanges: italics))
+                    }
+                    continue
+                }
+
+                let sentences = splitSentences(trimmed)
+                let trimmedNS = trimmed as NSString
+                var inner = 0
+                for sentence in sentences {
+                    guard sentence.count > 3 else { continue }
+                    let searchRange = NSRange(location: inner, length: trimmedNS.length - inner)
+                    let found = trimmedNS.range(of: sentence, options: .literal, range: searchRange)
+                    guard found.location != NSNotFound else { continue }
+                    inner = found.location + found.length
+                    let sentStart = contentStart + found.location
+                    let sentEnd = sentStart + found.length
+
+                    if currentStart < 0 {
+                        currentStart = sentStart
+                        currentEnd = sentEnd
+                        continue
+                    }
+                    let projected = sentEnd - currentStart
+                    if projected > 280 {
+                        let currentText = ns.substring(with: NSRange(location: currentStart,
+                                                                     length: currentEnd - currentStart))
+                        if endsWithSentenceTerminator(currentText) {
+                            flushCurrent()
+                            currentStart = sentStart
+                            currentEnd = sentEnd
+                            continue
+                        }
+                    }
+                    currentEnd = sentEnd
+                }
+            }
+            flushCurrent()
+        }
+        return result
+    }
+
+    // MARK: - Running headers/footers
+
+    static func detectRecurringHeadersFooters(doc: PDFDocument) -> Set<String> {
+        guard doc.pageCount >= 3 else { return [] }
+        var counts: [String: Int] = [:]
+
+        for i in 0..<doc.pageCount {
+            guard let page = doc.page(at: i), let text = page.string else { continue }
+            let lines = text.components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+            guard lines.count >= 2 else { continue }
+            let candidates = Set<String>([
+                lines.first, lines.dropFirst().first,
+                lines.last, lines.dropLast().last
+            ].compactMap { $0.map(normalizeForHeaderMatch) })
+            for c in candidates where c.count >= 3 {
+                counts[c, default: 0] += 1
+            }
+        }
+        return Set(counts.filter { $0.value >= 3 }.map { $0.key })
+    }
+
+    // MARK: - Font-size heuristic
+
+    static func detectBodyFontSize(doc: PDFDocument) -> CGFloat? {
+        var counts: [CGFloat: Int] = [:]
+        let sample = stride(from: 0, to: doc.pageCount, by: max(1, doc.pageCount / 30))
+        for i in sample {
+            guard let page = doc.page(at: i), let attr = page.attributedString else { continue }
+            attr.enumerateAttribute(.font,
+                                    in: NSRange(location: 0, length: attr.length),
+                                    options: []) { value, range, _ in
+                guard let font = value as? NSFont else { return }
+                let key = (font.pointSize * 10).rounded() / 10
+                counts[key, default: 0] += range.length
+            }
+        }
+        return counts.max(by: { $0.value < $1.value })?.key
+    }
+
+    static func smallFontIndices(for page: PDFPage, bodySize: CGFloat) -> IndexSet {
+        guard let attr = page.attributedString else { return IndexSet() }
+        let threshold = bodySize * 0.9
+        var set = IndexSet()
+        attr.enumerateAttribute(.font,
+                                in: NSRange(location: 0, length: attr.length),
+                                options: []) { value, range, _ in
+            guard let font = value as? NSFont, font.pointSize < threshold else { return }
+            set.insert(integersIn: range.location..<(range.location + range.length))
+        }
+        return set
+    }
+
+    static func italicIndices(for page: PDFPage) -> IndexSet {
+        guard let attr = page.attributedString else { return IndexSet() }
+        var set = IndexSet()
+        attr.enumerateAttribute(.font,
+                                in: NSRange(location: 0, length: attr.length),
+                                options: []) { value, range, _ in
+            guard let font = value as? NSFont,
+                  font.fontDescriptor.symbolicTraits.contains(.italic) else { return }
+            set.insert(integersIn: range.location..<(range.location + range.length))
+        }
+        return set
+    }
+
+    // Translate italic ranges from page-relative UTF-16 offsets to chunk-relative.
+    static func localizedItalicRanges(pageItalics: IndexSet, chunkRange: NSRange) -> [NSRange] {
+        guard !pageItalics.isEmpty else { return [] }
+        let chunkStart = chunkRange.location
+        let chunkEnd = chunkRange.location + chunkRange.length
+        let chunkSet = IndexSet(integersIn: chunkStart..<chunkEnd)
+        let clipped = pageItalics.intersection(chunkSet)
+        return clipped.rangeView.map {
+            NSRange(location: $0.lowerBound - chunkStart,
+                    length: $0.upperBound - $0.lowerBound)
+        }
+    }
+
+    static func largeFontIndices(for page: PDFPage, bodySize: CGFloat) -> IndexSet {
+        guard let attr = page.attributedString else { return IndexSet() }
+        let threshold = bodySize * 1.15
+        var set = IndexSet()
+        attr.enumerateAttribute(.font,
+                                in: NSRange(location: 0, length: attr.length),
+                                options: []) { value, range, _ in
+            guard let font = value as? NSFont, font.pointSize >= threshold else { return }
+            set.insert(integersIn: range.location..<(range.location + range.length))
+        }
+        return set
+    }
+
+    // MARK: - Line classification
+
+    static func shouldSkipLine(_ line: String) -> Bool {
+        if line.range(of: #"^\s*(p\.|page|seite|s\.)?\s*\d{1,4}\s*$"#,
+                      options: [.regularExpression, .caseInsensitive]) != nil {
+            return true
+        }
+
+        // Figure/table number can contain hyphens or en-dashes ("1-13", "1–13a").
+        // After the full number, require an unambiguous caption separator:
+        // a colon, a spaced dash, or whitespace + capital letter (description).
+        // A bare "." after the number is NOT a caption separator, because inline
+        // references like "Fig. 1–13a." end that way.
+        let captionPattern = #"^(Figure|Fig\.|FIGURE|FIG\.|Table|Tab\.|TABLE|Abbildung|Abb\.|ABBILDUNG|Tabelle|TABELLE|Listing|LISTING|Equation|Eq\.|EQUATION|Gleichung|Gl\.)\s+\d+([-–.]\d+)*[a-z]?(:|\s+[—–-]\s+|\s+[A-ZÄÖÜ])"#
+        if line.range(of: captionPattern, options: .regularExpression) != nil {
+            return true
+        }
+        return false
+    }
+
+    static func detectHeading(_ line: String) -> Bool {
+        if line.isEmpty { return false }
+        if line.count >= 3 && line == line.uppercased() && line.contains(where: { $0.isLetter }) { return true }
+        if line.range(of: #"^\d+(\.\d+)*\s+[A-Z]"#, options: .regularExpression) != nil && line.count < 100 { return true }
+        return false
+    }
+
+    // MARK: - Sentence / phrase splitting
+
+    static func splitSentences(_ text: String) -> [String] {
+        var sentences: [String] = []
+        var current = ""
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            current.append(chars[i])
+            if chars[i] == "." || chars[i] == "!" || chars[i] == "?" {
+                let prevDigit = i > 0 && chars[i-1].isNumber
+                let nextDigit = i + 1 < chars.count && chars[i+1].isNumber
+                var isAbbrev = false
+                if chars[i] == "." {
+                    var w = ""
+                    var j = i - 1
+                    while j >= 0 && chars[j].isLetter {
+                        w.insert(chars[j], at: w.startIndex)
+                        j -= 1
+                    }
+                    isAbbrev = isKnownAbbreviation(w)
+                }
+                if (prevDigit && nextDigit) || isAbbrev {
+                    // don't split
+                } else {
+                    let t = current.trimmingCharacters(in: .whitespaces)
+                    if !t.isEmpty { sentences.append(t) }
+                    current = ""
+                }
+            }
+            i += 1
+        }
+        let t = current.trimmingCharacters(in: .whitespaces)
+        if !t.isEmpty { sentences.append(t) }
+        return sentences
+    }
+
+    static func splitPhrases(_ text: String) -> [(phrase: String, offset: Int, length: Int)] {
+        let ns = text as NSString
+        let chars = Array(text)
+        let strongBreak: Set<Character> = [".", "!", "?", ",", ";", ":"]
+        let dashBreak: Set<Character> = ["—", "–"]
+
+        var result: [(String, Int, Int)] = []
+        var phraseStartUTF16 = 0
+        var curUTF16 = 0
+        var i = 0
+
+        func emit(endUTF16: Int) {
+            guard endUTF16 > phraseStartUTF16 else { return }
+            let raw = ns.substring(with: NSRange(location: phraseStartUTF16,
+                                                 length: endUTF16 - phraseStartUTF16))
+            let rawNS = raw as NSString
+            let leadingWS = leadingWhitespaceUTF16Length(rawNS)
+            let trailingWS = trailingWhitespaceUTF16Length(rawNS)
+            let trimmedLen = rawNS.length - leadingWS - trailingWS
+            guard trimmedLen > 0 else { return }
+            let trimmed = rawNS.substring(with: NSRange(location: leadingWS, length: trimmedLen))
+            result.append((trimmed, phraseStartUTF16 + leadingWS, trimmedLen))
+        }
+
+        while i < chars.count {
+            let c = chars[i]
+            let cLen = c.utf16.count
+            var shouldBreak = false
+
+            if strongBreak.contains(c) {
+                let prevDigit = i > 0 && chars[i-1].isNumber
+                let nextDigit = i + 1 < chars.count && chars[i+1].isNumber
+                var isAbbrev = false
+                if c == "." {
+                    var w = ""
+                    var j = i - 1
+                    while j >= 0 && chars[j].isLetter {
+                        w.insert(chars[j], at: w.startIndex)
+                        j -= 1
+                    }
+                    isAbbrev = isKnownAbbreviation(w)
+                }
+                if !(prevDigit && nextDigit) && !isAbbrev {
+                    shouldBreak = true
+                }
+            } else if dashBreak.contains(c) {
+                let prevSpace = i > 0 && chars[i-1].isWhitespace
+                let nextSpace = i + 1 < chars.count && chars[i+1].isWhitespace
+                if prevSpace && nextSpace { shouldBreak = true }
+            }
+
+            if shouldBreak {
+                let end = curUTF16 + cLen
+                emit(endUTF16: end)
+                phraseStartUTF16 = end
+            }
+            curUTF16 += cLen
+            i += 1
+        }
+        emit(endUTF16: ns.length)
+        return result
+    }
+
+    static func isKnownAbbreviation(_ word: String) -> Bool {
+        guard !word.isEmpty else { return false }
+        let lower = word.lowercased()
+        let list: Set<String> = [
+            "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc",
+            "fig", "eq", "no", "vol", "chap", "ch", "sec",
+            "bzw", "ca", "ggf", "geb", "ggü", "inkl", "max", "min",
+            "usw", "ua", "uzw", "evtl", "zb", "dh", "sog"
+        ]
+        return list.contains(lower)
+    }
+
+    // Build speech segments for a phrase, splitting at italic boundaries.
+    // `phraseOffsetInChunk` and `phraseLength` are UTF-16 offsets into `chunkText`.
+    static func segments(chunkText: String,
+                         phraseOffsetInChunk: Int,
+                         phraseLength: Int,
+                         italicRanges: [NSRange]) -> [SpeechSegment] {
+        guard phraseLength > 0 else { return [] }
+        let ns = chunkText as NSString
+
+        var italic = [Bool](repeating: false, count: phraseLength)
+        for r in italicRanges {
+            let s = max(r.location - phraseOffsetInChunk, 0)
+            let e = min(r.location + r.length - phraseOffsetInChunk, phraseLength)
+            if s < e { for i in s..<e { italic[i] = true } }
+        }
+
+        var result: [SpeechSegment] = []
+        var i = 0
+        while i < phraseLength {
+            let kind = italic[i]
+            var j = i + 1
+            while j < phraseLength && italic[j] == kind { j += 1 }
+            let segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
+            let cleaned = cleanForSpeech(segText)
+            if !cleaned.isEmpty {
+                result.append(SpeechSegment(text: cleaned, isItalic: kind))
+            }
+            i = j
+        }
+        // Trim outer whitespace-only boundaries by stripping leading/trailing
+        // from first/last segment so utterances don't start with bare spaces.
+        if !result.isEmpty {
+            let first = result[0]
+            result[0] = SpeechSegment(
+                text: first.text.drop(while: { $0.isWhitespace }).description,
+                isItalic: first.isItalic
+            )
+            let last = result[result.count - 1]
+            result[result.count - 1] = SpeechSegment(
+                text: String(last.text.reversed().drop(while: { $0.isWhitespace }).reversed()),
+                isItalic: last.isItalic
+            )
+            result = result.filter { !$0.text.isEmpty }
+        }
+        return result
+    }
+
+    // Collapse whitespace and strip zero-width chars, but preserve leading and
+    // trailing single spaces so segments can be concatenated without losing
+    // word boundaries between italic and non-italic runs.
+    static func cleanForSpeech(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{00AD}", with: "")
+            .replacingOccurrences(of: "\u{200B}", with: "")
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+    }
+
+    static func normalizeForSpeech(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{00AD}", with: "")
+            .replacingOccurrences(of: "\u{200B}", with: "")
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    static func endsWithSentenceTerminator(_ s: String) -> Bool {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        guard let last = t.last else { return false }
+        return last == "." || last == "!" || last == "?"
+    }
+
+    // MARK: - Header normalization / whitespace helpers
+
+    static func normalizeForHeaderMatch(_ s: String) -> String {
+        let collapsed = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        let noTrailingNum = collapsed.replacingOccurrences(
+            of: #"[\s·•|‧–—-]*\d{1,4}\s*$"#, with: "", options: .regularExpression
+        )
+        let noLeadingNum = noTrailingNum.replacingOccurrences(
+            of: #"^\s*\d{1,4}[\s·•|‧–—-]+"#, with: "", options: .regularExpression
+        )
+        return noLeadingNum.trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
+    static func leadingWhitespaceUTF16Length(_ s: NSString) -> Int {
+        var i = 0
+        while i < s.length {
+            let c = s.character(at: i)
+            guard let scalar = Unicode.Scalar(c),
+                  Character(scalar).isWhitespace else { break }
+            i += 1
+        }
+        return i
+    }
+
+    static func trailingWhitespaceUTF16Length(_ s: NSString) -> Int {
+        var i = s.length
+        while i > 0 {
+            let c = s.character(at: i - 1)
+            guard let scalar = Unicode.Scalar(c),
+                  Character(scalar).isWhitespace else { break }
+            i -= 1
+        }
+        return s.length - i
+    }
+}
