@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var vm = PDFViewModel()
     @State private var showOutline = true
+    @AppStorage("showFigurePanel") private var showFigurePanel = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,6 +54,16 @@ struct ContentView: View {
                     .help("Outline")
                 }
             }
+            if vm.hasFigures {
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        withAnimation { showFigurePanel.toggle() }
+                    } label: {
+                        Image(systemName: "sidebar.right")
+                    }
+                    .help("Figures")
+                }
+            }
         }
     }
 
@@ -79,6 +90,13 @@ struct ContentView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     vm.pendingDestination = nil
                 }
+            }
+
+            // Stays open while the document has figures, so the PDF view
+            // doesn't rescale every time a paragraph with a figure starts.
+            if showFigurePanel && vm.hasFigures {
+                FigurePanelView(figures: vm.activeFigures)
+                    .frame(minWidth: 220, idealWidth: 340, maxWidth: 700)
             }
         }
     }

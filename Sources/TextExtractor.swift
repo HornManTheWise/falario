@@ -9,6 +9,14 @@ struct TextChunk {
     let isHeading: Bool
     // UTF-16 ranges within `text` that are italic in the source document.
     let italicRanges: [NSRange]
+    // Paragraph the chunk belongs to. Chunks never span paragraphs; a heading
+    // is a paragraph of its own. Figures are shown per paragraph.
+    let paragraphID: Int
+}
+
+struct ExtractionResult {
+    let chunks: [TextChunk]
+    let figures: [PageFigure]
 }
 
 // Pure text-processing layer. All methods are nonisolated so extraction can run
@@ -17,23 +25,59 @@ enum TextExtractor {
 
     // MARK: - Chunk extraction
 
-    static func extractChunks(from doc: PDFDocument) -> [TextChunk] {
+    static func extract(from doc: PDFDocument) -> ExtractionResult {
         var result: [TextChunk] = []
+        var figures: [PageFigure] = []
         let recurringLines = detectRecurringHeadersFooters(doc: doc)
         let bodyFontSize = detectBodyFontSize(doc: doc)
+        let graphics = FigureDetector.graphicRegions(in: doc)
+
+        // Reading state carried across pages.
+        var paragraphID = 0
+        var continuesFromPreviousPage = false
+        // Figures not yet passed in reading order (end of a page).
+        var carried: [PageFigure] = []
 
         for pageIdx in 0..<doc.pageCount {
-            guard let page = doc.page(at: pageIdx),
-                  let fullPageText = page.string,
-                  !fullPageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            else { continue }
+            guard let page = doc.page(at: pageIdx) else { continue }
+            let fullPageText = page.string ?? ""
+            let ns = fullPageText as NSString
+
+            // Pass 1: non-empty lines with their position.
+            var lines: [PageLine] = []
+            var cursor = 0
+            for line in fullPageText.components(separatedBy: .newlines) {
+                let lineNS = line as NSString
+                let lineLen = lineNS.length
+                let lineStart = cursor
+                cursor += lineLen + 1
+
+                let leadingLen = leadingWhitespaceUTF16Length(lineNS)
+                let trailingLen = trailingWhitespaceUTF16Length(lineNS)
+                guard lineLen > leadingLen + trailingLen else { continue }
+                let contentRange = NSRange(location: lineStart + leadingLen,
+                                           length: lineLen - leadingLen - trailingLen)
+                lines.append(PageLine(range: contentRange,
+                                      text: ns.substring(with: contentRange),
+                                      rect: lineRect(page: page, range: contentRange)))
+            }
+
+            // Pass 2: figures, tables and formulas; their text is not read.
+            let pageFigures = FigureDetector.figures(
+                on: page, pageIndex: pageIdx, regions: graphics[pageIdx],
+                lines: &lines, mathFontIndices: mathFontIndices(for: page)
+            )
+            var pending = pageFigures.sorted { $0.rect.maxY > $1.rect.maxY }
+            guard !lines.isEmpty else {
+                carried += pending
+                continue
+            }
 
             let smallFontRanges = bodyFontSize.map { smallFontIndices(for: page, bodySize: $0) } ?? IndexSet()
             let largeFontRanges = bodyFontSize.map { largeFontIndices(for: page, bodySize: $0) } ?? IndexSet()
             let italicPageRanges = italicIndices(for: page)
-            let ns = fullPageText as NSString
+            let metrics = paragraphMetrics(lines.filter { !$0.isFigureText })
 
-            var cursor = 0
             var currentStart = -1
             var currentEnd = -1
 
@@ -46,24 +90,43 @@ enum TextExtractor {
                 let italics = localizedItalicRanges(pageItalics: italicPageRanges, chunkRange: range)
                 result.append(TextChunk(text: text, pageIndex: pageIdx,
                                         rangeInPage: range, isHeading: false,
-                                        italicRanges: italics))
+                                        italicRanges: italics, paragraphID: paragraphID))
                 currentStart = -1; currentEnd = -1
             }
 
-            let lines = fullPageText.components(separatedBy: .newlines)
-            for line in lines {
-                let lineNS = line as NSString
-                let lineLen = lineNS.length
-                let lineStart = cursor
-                cursor += lineLen + 1
+            // A figure belongs to the paragraph being read when reading passes
+            // its top edge; figures carried over from the previous page belong
+            // to the first paragraph read on this one.
+            func anchorFigures(at line: PageLine, to id: Int) {
+                for var f in carried {
+                    f.paragraphID = id
+                    figures.append(f)
+                }
+                carried = []
+                guard !line.rect.isNull else { return }
+                while let f = pending.first, line.rect.midY < f.rect.maxY {
+                    var anchored = f
+                    anchored.paragraphID = id
+                    figures.append(anchored)
+                    pending.removeFirst()
+                }
+            }
 
-                let leadingLen = leadingWhitespaceUTF16Length(lineNS)
-                let trailingLen = trailingWhitespaceUTF16Length(lineNS)
-                guard lineLen > leadingLen + trailingLen else { continue }
-                let contentStart = lineStart + leadingLen
-                let contentLen = lineLen - leadingLen - trailingLen
-                let contentRange = NSRange(location: contentStart, length: contentLen)
-                let trimmed = ns.substring(with: contentRange)
+            var previousBody: PageLine?
+            var afterHeading = false
+            var formulaSincePreviousBody = false
+
+            for line in lines {
+                let contentRange = line.range
+                let contentStart = contentRange.location
+                let contentLen = contentRange.length
+                let trimmed = line.text
+
+                if line.isFigureText {
+                    flushCurrent()
+                    if line.isFormula { formulaSincePreviousBody = true }
+                    continue
+                }
 
                 let lineIdx = IndexSet(integersIn: contentStart..<(contentStart + contentLen))
                 let smallOverlap = smallFontRanges.intersection(lineIdx).count
@@ -80,6 +143,9 @@ enum TextExtractor {
 
                 if detectHeading(trimmed) || inLargeFont {
                     flushCurrent()
+                    // A figure just before a heading stays with the paragraph
+                    // that precedes it.
+                    anchorFigures(at: line, to: max(paragraphID, 1))
                     // Merge with the previous heading chunk if it's immediately
                     // adjacent on this page (multi-line titles like
                     // "1.4 Average Normal Stress in an / Axially Loaded Bar").
@@ -97,17 +163,37 @@ enum TextExtractor {
                         result[result.count - 1] = TextChunk(
                             text: mergedText, pageIndex: pageIdx,
                             rangeInPage: mergedRange, isHeading: true,
-                            italicRanges: italics
+                            italicRanges: italics, paragraphID: last.paragraphID
                         )
                     } else {
+                        paragraphID += 1
                         let italics = localizedItalicRanges(pageItalics: italicPageRanges,
                                                             chunkRange: contentRange)
                         result.append(TextChunk(text: trimmed, pageIndex: pageIdx,
                                                 rangeInPage: contentRange, isHeading: true,
-                                                italicRanges: italics))
+                                                italicRanges: italics, paragraphID: paragraphID))
                     }
+                    previousBody = nil
+                    afterHeading = true
+                    formulaSincePreviousBody = false
                     continue
                 }
+
+                let startsParagraph: Bool
+                if let previous = previousBody {
+                    startsParagraph = startsNewParagraph(line, after: previous, metrics: metrics,
+                                                         acrossFormula: formulaSincePreviousBody)
+                } else {
+                    startsParagraph = afterHeading || !continuesFromPreviousPage
+                }
+                if startsParagraph {
+                    flushCurrent()
+                    paragraphID += 1
+                }
+                anchorFigures(at: line, to: paragraphID)
+                previousBody = line
+                afterHeading = false
+                formulaSincePreviousBody = false
 
                 let sentences = splitSentences(trimmed)
                 let trimmedNS = trimmed as NSString
@@ -141,8 +227,72 @@ enum TextExtractor {
                 }
             }
             flushCurrent()
+            continuesFromPreviousPage = previousBody.map { !endsWithSentenceTerminator($0.text) } ?? false
+            carried += pending
         }
-        return result
+        for var f in carried {
+            f.paragraphID = paragraphID
+            figures.append(f)
+        }
+        for i in figures.indices { figures[i].id = i }
+        return ExtractionResult(chunks: result, figures: figures)
+    }
+
+    // MARK: - Paragraphs
+
+    struct ParagraphMetrics {
+        let typicalGap: CGFloat   // usual space between lines of a paragraph
+        let fullWidth: CGFloat    // width of a full line of running text
+    }
+
+    static func paragraphMetrics(_ lines: [PageLine]) -> ParagraphMetrics {
+        var gaps: [CGFloat] = []
+        for (a, b) in zip(lines, lines.dropFirst()) where !a.rect.isNull && !b.rect.isNull {
+            let gap = a.rect.minY - b.rect.maxY
+            if gap >= 0 && gap < max(a.rect.height, b.rect.height) * 1.5 { gaps.append(gap) }
+        }
+        let widths = lines.filter { $0.range.length >= 30 && !$0.rect.isNull }.map(\.rect.width).sorted()
+        return ParagraphMetrics(
+            typicalGap: gaps.isEmpty ? 0 : gaps.sorted()[gaps.count / 2],
+            fullWidth: widths.isEmpty ? 0 : widths[min(widths.count - 1, widths.count * 9 / 10)]
+        )
+    }
+
+    static func startsNewParagraph(_ line: PageLine, after previous: PageLine,
+                                   metrics: ParagraphMetrics, acrossFormula: Bool) -> Bool {
+        if let first = line.text.first, "•◦▪▫‣●○■□➢►✓".contains(first) { return true }
+        let previousEnds = endsWithSentenceTerminator(previous.text)
+        guard !line.rect.isNull, !previous.rect.isNull else { return previousEnds }
+        let lineHeight = max(line.rect.height, previous.rect.height, 1)
+        let gap = previous.rect.minY - line.rect.maxY
+        // Moved up: next column or text out of visual order.
+        if gap < -lineHeight { return previousEnds }
+        // Extra space between lines; a display formula in between doesn't count.
+        if !acrossFormula && gap > metrics.typicalGap + lineHeight * 0.5 { return true }
+        guard previousEnds else { return false }
+        // Short last line or indented first line.
+        if metrics.fullWidth > 0 && previous.rect.width < metrics.fullWidth * 0.75 { return true }
+        return line.rect.minX > previous.rect.minX + 6
+    }
+
+    // Bounds of a line from its first and last characters that have bounds.
+    static func lineRect(page: PDFPage, range: NSRange) -> CGRect {
+        let end = range.location + range.length
+        var first = CGRect.null
+        var i = range.location
+        while i < min(end, range.location + 8) {
+            let bounds = page.characterBounds(at: i)
+            if bounds.width > 0 || bounds.height > 0 { first = bounds; break }
+            i += 1
+        }
+        var last = CGRect.null
+        var j = end - 1
+        while j >= max(range.location, end - 8) {
+            let bounds = page.characterBounds(at: j)
+            if bounds.width > 0 || bounds.height > 0 { last = bounds; break }
+            j -= 1
+        }
+        return first.union(last)
     }
 
     // MARK: - Running headers/footers
@@ -212,6 +362,22 @@ enum TextExtractor {
         return set
     }
 
+    // Characters set in math fonts (TeX math, Cambria Math, STIX and the like).
+    static func mathFontIndices(for page: PDFPage) -> IndexSet {
+        guard let attr = page.attributedString else { return IndexSet() }
+        let markers = ["cmmi", "cmsy", "cmex", "msam", "msbm", "eufm", "rsfs", "math", "stix", "symbol"]
+        var set = IndexSet()
+        attr.enumerateAttribute(.font,
+                                in: NSRange(location: 0, length: attr.length),
+                                options: []) { value, range, _ in
+            guard let font = value as? NSFont else { return }
+            let name = font.fontName.lowercased()
+            guard markers.contains(where: { name.contains($0) }) else { return }
+            set.insert(integersIn: range.location..<(range.location + range.length))
+        }
+        return set
+    }
+
     // Translate italic ranges from page-relative UTF-16 offsets to chunk-relative.
     static func localizedItalicRanges(pageItalics: IndexSet, chunkRange: NSRange) -> [NSRange] {
         guard !pageItalics.isEmpty else { return [] }
@@ -245,17 +411,17 @@ enum TextExtractor {
                       options: [.regularExpression, .caseInsensitive]) != nil {
             return true
         }
+        return isCaption(line)
+    }
 
+    static func isCaption(_ line: String) -> Bool {
         // Figure/table number can contain hyphens or en-dashes ("1-13", "1–13a").
         // After the full number, require an unambiguous caption separator:
         // a colon, a spaced dash, or whitespace + capital letter (description).
         // A bare "." after the number is NOT a caption separator, because inline
         // references like "Fig. 1–13a." end that way.
         let captionPattern = #"^(Figure|Fig\.|FIGURE|FIG\.|Table|Tab\.|TABLE|Abbildung|Abb\.|ABBILDUNG|Tabelle|TABELLE|Listing|LISTING|Equation|Eq\.|EQUATION|Gleichung|Gl\.)\s+\d+([-–.]\d+)*[a-z]?(:|\s+[—–-]\s+|\s+[A-ZÄÖÜ])"#
-        if line.range(of: captionPattern, options: .regularExpression) != nil {
-            return true
-        }
-        return false
+        return line.range(of: captionPattern, options: .regularExpression) != nil
     }
 
     static func detectHeading(_ line: String) -> Bool {

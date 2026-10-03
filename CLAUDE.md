@@ -19,12 +19,14 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 | File | Role |
 |---|---|
 | `Sources/FalarioApp.swift` | App entry point |
-| `Sources/ContentView.swift` | Window: toolbar (open, recent PDFs, outline toggle), outline sidebar and PDF view |
+| `Sources/ContentView.swift` | Window: toolbar (open, recent PDFs, outline and figure panel toggles), outline sidebar, PDF view and figure panel |
 | `Sources/ControlBarView.swift` | Transport controls, speed, settings popover (engine, language, voice) |
 | `Sources/PDFKitView.swift` | `NSViewRepresentable` around `PDFView`: reading and cursor highlight, click to set the start position |
 | `Sources/OutlineView.swift` | PDF outline (table of contents) sidebar |
-| `Sources/PDFViewModel.swift` | State, playback loop, navigation, recent PDFs (security-scoped bookmarks), settings in `UserDefaults` |
-| `Sources/TextExtractor.swift` | PDF text to speakable chunks: headings, caption skipping, italic ranges, speech cleanup |
+| `Sources/PDFViewModel.swift` | State, playback loop, navigation, recent PDFs (security-scoped bookmarks), settings in `UserDefaults`, rendering of the active paragraph's figures |
+| `Sources/TextExtractor.swift` | PDF text to speakable chunks: headings, paragraphs, caption skipping, italic ranges, speech cleanup |
+| `Sources/FigureDetector.swift` | Figures, tables and display formulas: content-stream scan (`CGPDFScanner`) for images and painted paths, clustered into regions and classified by the text inside |
+| `Sources/FigurePanelView.swift` | Right-hand panel with the figures of the paragraph being read |
 | `Sources/TTSEngine.swift` | `TTSEngine` protocol, `SpeechSegment`, voice list and quality tiers |
 | `Sources/MacOSTTSEngine.swift` | `AVSpeechSynthesizer` engine; italic segments get a slight pitch lift and short pauses |
 | `Sources/KokoroTTSEngine.swift` | Kokoro FastAPI client (default `http://192.168.0.19:8880`) |
@@ -36,6 +38,8 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 - **XcodeGen resources:** asset catalogs and resource folders must be listed under `sources:`. A `resources:` key is silently ignored and nothing gets bundled.
 - **PDFKit ranges are UTF-16** (`NSString`/`NSRange`), not Swift `Character` offsets.
 - **Caption skipping** (`TextExtractor`): figure numbers contain dashes (`Fig. 1–13a`). A line only counts as a caption when an unambiguous separator follows the number (colon, spaced dash, or whitespace plus capital letter); otherwise inline references like "Fig. 1–13a. This bar is …" get swallowed.
+- **Figures** (`FigureDetector`): text inside figures, tables and display formulas is not read. A figure belongs to the paragraph being read when reading passes its top edge and is shown in the panel while that paragraph is current. Ignored: graphics recurring at the same spot on 3+ pages (logos), anything over 60 % of the page (backgrounds, scans), boxes of prose (callouts) and bands behind a heading. Formulas are found by math fonts (`CMMI`, `Cambria Math`, …) and math symbols.
+- **Paragraphs** come from line geometry (extra vertical gap, short last line, indented first line, bullets) and continue across a page break when the last line has no sentence end. Chunks never span paragraphs.
 - **Multi-line headings** are detected by font size (at least 1.15× body size) and merged when adjacent on the same page.
 - **Internal GoTo links are stripped on load**, so clicking a heading in the document does not jump to the table of contents. Outline to document navigation still works and selects the heading chunk for reading.
 - **Kokoro** runs on Jarvis (192.168.0.19) in the home LAN, which is not always on; the app then falls back to macOS speech. It is not reachable from cloud sessions.

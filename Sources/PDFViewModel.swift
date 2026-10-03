@@ -9,8 +9,14 @@ final class PDFViewModel: ObservableObject {
     @Published var pdfDocument: PDFDocument?
     @Published var chunks: [TextChunk] = []
     @Published var currentChunkIndex: Int = 0 {
-        didSet { updateReadingHighlight() }
+        didSet {
+            updateReadingHighlight()
+            updateActiveFigures()
+        }
     }
+    // Figures, tables and formulas of the paragraph being read.
+    @Published private(set) var activeFigures: [FigureImage] = []
+    @Published private(set) var hasFigures = false
     @Published var readingHighlight: PDFSelection?
     @Published var cursorHighlight: PDFSelection?
     @Published var pendingDestination: PDFDestination?
@@ -73,6 +79,8 @@ final class PDFViewModel: ObservableObject {
     private var playTask: Task<Void, Never>?
     private var activeEngine: TTSEngine { engineType == .macOS ? macOSEngine : kokoroEngine }
     private var activeScopedURL: URL?
+    private var figuresByParagraph: [Int: [PageFigure]] = [:]
+    private var figureImageCache: [Int: NSImage] = [:]
 
     init() {
         allVoices = VoiceInfo.loadAll()
@@ -195,6 +203,9 @@ final class PDFViewModel: ObservableObject {
         pdfDocument = doc
         fileName = url.deletingPathExtension().lastPathComponent
         chunks = []
+        figuresByParagraph = [:]
+        figureImageCache = [:]
+        hasFigures = false
         currentChunkIndex = 0
         cursorHighlight = nil
 
@@ -205,13 +216,16 @@ final class PDFViewModel: ObservableObject {
             guard let bgDoc = PDFDocument(url: url) else { return }
             let sample = Self.sampleText(doc: bgDoc, maxChars: 2000)
             let lang = Self.detectLanguageStatic(from: sample)
-            let newChunks = Self.extractChunksStatic(from: bgDoc)
+            let extraction = Self.extractStatic(from: bgDoc)
             await MainActor.run {
                 guard let self else { return }
                 self.detectedLanguage = lang
                 self.manualLanguage = nil
                 self.updateFilteredVoices()
-                self.chunks = newChunks
+                self.chunks = extraction.chunks
+                self.figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
+                self.hasFigures = !extraction.figures.isEmpty
+                self.updateActiveFigures()
             }
         }
     }
@@ -247,8 +261,8 @@ final class PDFViewModel: ObservableObject {
         return recognizer.dominantLanguage?.rawValue
     }
 
-    private nonisolated static func extractChunksStatic(from doc: PDFDocument) -> [TextChunk] {
-        TextExtractor.extractChunks(from: doc)
+    private nonisolated static func extractStatic(from doc: PDFDocument) -> ExtractionResult {
+        TextExtractor.extract(from: doc)
     }
 
     private func updateFilteredVoices() {
@@ -280,6 +294,44 @@ final class PDFViewModel: ObservableObject {
 
     private func setReadingHighlight(pageIndex: Int, range: NSRange) {
         readingHighlight = selectionForRange(pageIndex: pageIndex, range: range)
+    }
+
+    // MARK: - Figures
+
+    private func updateActiveFigures() {
+        let paragraph = currentChunkIndex < chunks.count ? chunks[currentChunkIndex].paragraphID : nil
+        let wanted = paragraph.flatMap { figuresByParagraph[$0] } ?? []
+        guard wanted.map(\.id) != activeFigures.map(\.id) else { return }
+        activeFigures = wanted.compactMap { figure in
+            figureImage(for: figure).map { FigureImage(id: figure.id, kind: figure.kind, image: $0) }
+        }
+    }
+
+    // Renders the figure's page area at 3x for a sharp panel image.
+    private func figureImage(for figure: PageFigure) -> NSImage? {
+        if let cached = figureImageCache[figure.id] { return cached }
+        guard let cgPage = pdfDocument?.page(at: figure.pageIndex)?.pageRef else { return nil }
+        let rect = figure.rect
+        let scale: CGFloat = 3
+        let width = Int((rect.width * scale).rounded(.up))
+        let height = Int((rect.height * scale).rounded(.up))
+        guard width > 0, height > 0, width * height <= 25_000_000,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height,
+                                  bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.interpolationQuality = .high
+        ctx.scaleBy(x: scale, y: scale)
+        ctx.translateBy(x: -rect.minX, y: -rect.minY)
+        ctx.clip(to: rect)
+        ctx.drawPDFPage(cgPage)
+        guard let cgImage = ctx.makeImage() else { return nil }
+        let image = NSImage(cgImage: cgImage, size: rect.size)
+        figureImageCache[figure.id] = image
+        return image
     }
 
     // MARK: - Click handling
@@ -484,6 +536,12 @@ final class PDFViewModel: ObservableObject {
             try? await Task.sleep(for: .seconds(30))
         }
     }
+}
+
+struct FigureImage: Identifiable {
+    let id: Int
+    let kind: PageFigure.Kind
+    let image: NSImage
 }
 
 struct RecentPDF: Codable, Identifiable, Equatable {
