@@ -18,7 +18,7 @@ struct PDFKitView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> PDFView {
-        let view = PDFView()
+        let view = FlexiblePDFView()
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
@@ -239,5 +239,14 @@ struct PDFKitView: NSViewRepresentable {
 
             parent.onClickedPage?(pageIndex, charIndex)
         }
+    }
+}
+
+// A PDFView without an intrinsic size. Zoomed in, PDFView reports the whole
+// document as its preferred size, and the split view then squeezes the
+// outline sidebar to nothing.
+final class FlexiblePDFView: PDFView {
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
     }
 }

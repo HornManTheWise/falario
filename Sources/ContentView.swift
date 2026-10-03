@@ -19,7 +19,7 @@ struct ContentView: View {
                 mainContent
             }
             Divider()
-            ControlBarView(vm: vm)
+            ControlBarView(vm: vm, model: vm.kokoroModel)
         }
         .navigationTitle(vm.fileName)
         .sheet(isPresented: $showProblemReport) {
@@ -99,6 +99,7 @@ struct ContentView: View {
                 },
                 onReadingFrameChange: { readingFrame = $0 }
             )
+            .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: vm.pendingDestination) { _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     vm.pendingDestination = nil

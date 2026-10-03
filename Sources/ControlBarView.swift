@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ControlBarView: View {
     @ObservedObject var vm: PDFViewModel
+    // Observed so the voice label follows the Kokoro download.
+    @ObservedObject var model: KokoroModel
     @State private var showSettings = false
 
     var body: some View {
@@ -83,8 +85,11 @@ struct ControlBarView: View {
             }
 
             // Current voice label
-            if let voiceID = vm.selectedVoiceID,
-               let voice = vm.filteredVoices.first(where: { $0.id == voiceID }) {
+            if vm.usesKokoro {
+                Text(verbatim: "Kokoro · " + KokoroVoice.displayName(vm.effectiveKokoroVoice))
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if let voiceID = vm.selectedVoiceID,
+                      let voice = vm.filteredVoices.first(where: { $0.id == voiceID }) {
                 Text(voice.name)
                     .font(.caption).foregroundStyle(.secondary)
             }
