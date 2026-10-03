@@ -317,24 +317,19 @@ enum TextExtractor {
         return out
     }
 
-    // Bounds of a line from its first and last characters that have bounds.
+    // Bounds of a line of page text.
     static func lineRect(page: PDFPage, range: NSRange) -> CGRect {
-        let end = range.location + range.length
-        var first = CGRect.null
-        var i = range.location
-        while i < min(end, range.location + 8) {
-            let bounds = page.characterBounds(at: i)
-            if bounds.width > 0 || bounds.height > 0 { first = bounds; break }
-            i += 1
-        }
-        var last = CGRect.null
-        var j = end - 1
-        while j >= max(range.location, end - 8) {
-            let bounds = page.characterBounds(at: j)
-            if bounds.width > 0 || bounds.height > 0 { last = bounds; break }
-            j -= 1
-        }
-        return first.union(last)
+        textBounds(page: page, range: range)
+    }
+
+    // Bounds of a range of page text, from PDFSelection like the reading
+    // highlight. PDFPage.characterBounds(at:) does not line up with
+    // page.string offsets in some PDFs (the PDP script: a full line came out
+    // 11 pt wide), so it is not used.
+    static func textBounds(page: PDFPage, range: NSRange) -> CGRect {
+        guard range.length > 0, let selection = page.selection(for: range) else { return .null }
+        let bounds = selection.bounds(for: page)
+        return bounds.width > 0 || bounds.height > 0 ? bounds : .null
     }
 
     // MARK: - Running headers/footers

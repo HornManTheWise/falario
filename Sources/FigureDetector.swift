@@ -263,8 +263,9 @@ enum FigureDetector {
         var hits = [Int](repeating: 0, count: regions.count)
         var counted = 0
         for s in 0..<samples {
-            let bounds = page.characterBounds(at: range.location + s * range.length / samples)
-            guard bounds.width > 0 || bounds.height > 0 else { continue }
+            let index = range.location + s * range.length / samples
+            let bounds = TextExtractor.textBounds(page: page, range: NSRange(location: index, length: 1))
+            guard !bounds.isNull else { continue }
             counted += 1
             let mid = CGPoint(x: bounds.midX, y: bounds.midY)
             if let k = regions.firstIndex(where: { $0.insetBy(dx: -2, dy: -2).contains(mid) }) {
