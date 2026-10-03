@@ -317,19 +317,23 @@ final class PDFViewModel: ObservableObject {
             let sample = Self.sampleText(doc: bgDoc, maxChars: 2000)
             let lang = Self.detectLanguageStatic(from: sample)
             let extraction = Self.extractStatic(from: bgDoc)
-            await MainActor.run {
-                guard let self else { return }
-                self.detectedLanguage = lang
-                self.manualLanguage = nil
-                self.updateFilteredVoices()
-                self.chunks = extraction.chunks
-                self.figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
-                self.hasFigures = !extraction.figures.isEmpty
-                self.documentPath = url.path
-                self.restoreReadingPosition()
-                self.updateActiveFigures()
-            }
+            // A direct call, not a MainActor.run closure: capturing the weak
+            // self in a closure that is sent to the main actor is a data-race
+            // error for some Swift compilers.
+            await self?.extractionFinished(extraction, language: lang, path: url.path)
         }
+    }
+
+    private func extractionFinished(_ extraction: ExtractionResult, language: String?, path: String) {
+        detectedLanguage = language
+        manualLanguage = nil
+        updateFilteredVoices()
+        chunks = extraction.chunks
+        figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
+        hasFigures = !extraction.figures.isEmpty
+        documentPath = path
+        restoreReadingPosition()
+        updateActiveFigures()
     }
 
     // Remove internal GoTo link annotations so clicking a chapter heading in the
