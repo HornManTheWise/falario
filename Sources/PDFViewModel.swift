@@ -584,8 +584,8 @@ final class PDFViewModel: ObservableObject {
     }
 
     // Silence between two chunks, in seconds: the paragraph pause (longer
-    // around quotations), at least a moment around headings and at a page
-    // change.
+    // around quotations and before headings, longest before a chapter), at
+    // least a moment after a heading and at a page change.
     private func silence(after chunk: TextChunk, before next: TextChunk) -> Double {
         var seconds = 0.0
         if chunk.paragraphID != next.paragraphID {
@@ -593,7 +593,11 @@ final class PDFViewModel: ObservableObject {
             if chunk.isQuote || next.isQuote { seconds += 0.4 }
         }
         if chunk.isHeading { seconds = max(seconds, 0.4) }
-        if next.isHeading { seconds = max(seconds, 0.5) }
+        if next.isHeading {
+            // A new chapter gets the longest pause, a section a bit less.
+            let extra = TextExtractor.headingLevel(next.text) == 1 ? 1.0 : 0.5
+            seconds = max(seconds, paragraphPause + extra)
+        }
         if chunk.pageIndex != next.pageIndex { seconds = max(seconds, 0.25) }
         return seconds
     }

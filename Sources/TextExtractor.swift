@@ -501,6 +501,16 @@ enum TextExtractor {
         return heading[range].utf16.count
     }
 
+    // 1 for a chapter ("2 …", "IV. …"), 2+ for sections ("2.1 …", "A.1 …"),
+    // 0 when the heading has no number.
+    static func headingLevel(_ heading: String) -> Int {
+        let length = headingNumberLength(heading)
+        guard length > 0 else { return 0 }
+        let number = (heading as NSString).substring(to: length)
+            .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ".")))
+        return number.split(separator: ".").count
+    }
+
     static func detectHeading(_ line: String) -> Bool {
         if line.isEmpty { return false }
         if line.count >= 3 && line == line.uppercased() && line.contains(where: { $0.isLetter }) { return true }
