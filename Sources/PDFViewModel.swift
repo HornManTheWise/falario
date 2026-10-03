@@ -292,8 +292,10 @@ final class PDFViewModel: ObservableObject {
         readingHighlight = selectionForRange(pageIndex: chunk.pageIndex, range: chunk.rangeInPage)
     }
 
-    private func setReadingHighlight(pageIndex: Int, range: NSRange) {
-        readingHighlight = selectionForRange(pageIndex: pageIndex, range: range)
+    private func phraseSelection(_ chunk: TextChunk, offset: Int, length: Int) -> PDFSelection? {
+        let available = max(0, chunk.rangeInPage.length - offset)
+        let range = NSRange(location: chunk.rangeInPage.location + offset, length: min(length, available))
+        return selectionForRange(pageIndex: chunk.pageIndex, range: range)
     }
 
     // MARK: - Figures
@@ -448,6 +450,9 @@ final class PDFViewModel: ObservableObject {
         let startIndex = currentChunkIndex
 
         playTask = Task {
+            // Phrases of the current chunk already spoken with the previous
+            // chunk's last phrase (a sentence running on across a page break).
+            var spokenAhead = 0
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
@@ -459,25 +464,45 @@ final class PDFViewModel: ObservableObject {
 
                 let phrases = TextExtractor.splitPhrases(chunk.text)
                 let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
+                let skipCount = spokenAhead
+                spokenAhead = 0
+                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
+                let runsOn = nextChunk.map { Self.sentenceRunsOn(from: chunk, to: $0) } ?? false
 
-                for (_, offset, length) in phrases {
+                for (index, phrase) in phrases.enumerated() {
                     if Task.isCancelled { break }
+                    let offset = phrase.offset
+                    let length = phrase.length
+                    if index < skipCount { continue }
                     // Skip phrases that end before the user's click offset
                     if offset + length <= skipBelow { continue }
 
-                    let available = max(0, chunk.rangeInPage.length - offset)
-                    let phraseRange = NSRange(
-                        location: chunk.rangeInPage.location + offset,
-                        length: min(length, available)
-                    )
-                    setReadingHighlight(pageIndex: chunk.pageIndex, range: phraseRange)
-
-                    let segments = TextExtractor.segments(
+                    var highlight = phraseSelection(chunk, offset: offset, length: length)
+                    var segments = TextExtractor.segments(
                         chunkText: chunk.text,
                         phraseOffsetInChunk: offset,
                         phraseLength: length,
                         italicRanges: chunk.italicRanges
                     )
+                    // Speak the sentence's continuation in the same utterance,
+                    // so a page break causes no pause.
+                    if runsOn, index == phrases.count - 1, let next = nextChunk,
+                       let first = TextExtractor.splitPhrases(next.text).first {
+                        let continuation = TextExtractor.segments(
+                            chunkText: next.text,
+                            phraseOffsetInChunk: first.offset,
+                            phraseLength: first.length,
+                            italicRanges: next.italicRanges
+                        )
+                        let hyphenated = TextExtractor.isHyphenatedBreak(chunk.text, next.text)
+                        segments = TextExtractor.joinAcrossBreak(segments, continuation, hyphenated: hyphenated)
+                        if let more = phraseSelection(next, offset: first.offset, length: first.length) {
+                            if let highlight { highlight.add(more) } else { highlight = more }
+                        }
+                        spokenAhead = 1
+                    }
+                    readingHighlight = highlight
+
                     do {
                         try await activeEngine.speak(segments: segments, speed: speed)
                     } catch {
@@ -500,8 +525,7 @@ final class PDFViewModel: ObservableObject {
                     if Task.isCancelled { break }
                 }
 
-                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
-                if let next = nextChunk, next.pageIndex != chunk.pageIndex {
+                if let next = nextChunk, next.pageIndex != chunk.pageIndex, !runsOn {
                     try? await Task.sleep(for: .milliseconds(250))
                 }
 
@@ -512,6 +536,14 @@ final class PDFViewModel: ObservableObject {
                 isPlaying = false
             }
         }
+    }
+
+    // The sentence continues in the next chunk: same paragraph and no
+    // sentence end, e.g. across a page break or a skipped figure.
+    private static func sentenceRunsOn(from chunk: TextChunk, to next: TextChunk) -> Bool {
+        !chunk.isHeading && !next.isHeading
+            && chunk.paragraphID == next.paragraphID
+            && !TextExtractor.endsWithSentenceTerminator(chunk.text)
     }
 
     func pause() {

@@ -98,7 +98,7 @@ enum TextExtractor {
 
             var previousBody: PageLine?
             var afterHeading = false
-            var formulaSincePreviousBody = false
+            var figureSincePreviousBody = false
 
             for line in lines {
                 let contentRange = line.range
@@ -108,7 +108,7 @@ enum TextExtractor {
 
                 if line.isFigureText {
                     flushCurrent()
-                    if line.isFormula { formulaSincePreviousBody = true }
+                    figureSincePreviousBody = true
                     continue
                 }
 
@@ -159,14 +159,14 @@ enum TextExtractor {
                     }
                     previousBody = nil
                     afterHeading = true
-                    formulaSincePreviousBody = false
+                    figureSincePreviousBody = false
                     continue
                 }
 
                 let startsParagraph: Bool
                 if let previous = previousBody {
                     startsParagraph = startsNewParagraph(line, after: previous, metrics: metrics,
-                                                         acrossFormula: formulaSincePreviousBody)
+                                                         acrossFigure: figureSincePreviousBody)
                 } else {
                     startsParagraph = afterHeading || !continuesFromPreviousPage
                 }
@@ -177,7 +177,7 @@ enum TextExtractor {
                 anchorFigures(at: line, to: paragraphID)
                 previousBody = line
                 afterHeading = false
-                formulaSincePreviousBody = false
+                figureSincePreviousBody = false
 
                 let sentences = splitSentences(trimmed)
                 let trimmedNS = trimmed as NSString
@@ -243,16 +243,19 @@ enum TextExtractor {
     }
 
     static func startsNewParagraph(_ line: PageLine, after previous: PageLine,
-                                   metrics: ParagraphMetrics, acrossFormula: Bool) -> Bool {
+                                   metrics: ParagraphMetrics, acrossFigure: Bool) -> Bool {
         if let first = line.text.first, "•◦▪▫‣●○■□➢►✓".contains(first) { return true }
         let previousEnds = endsWithSentenceTerminator(previous.text)
+        // Across a figure or formula the gap says nothing; a sentence that
+        // runs on through it stays in its paragraph.
+        if acrossFigure { return previousEnds }
         guard !line.rect.isNull, !previous.rect.isNull else { return previousEnds }
         let lineHeight = max(line.rect.height, previous.rect.height, 1)
         let gap = previous.rect.minY - line.rect.maxY
         // Moved up: next column or text out of visual order.
         if gap < -lineHeight { return previousEnds }
-        // Extra space between lines; a display formula in between doesn't count.
-        if !acrossFormula && gap > metrics.typicalGap + lineHeight * 0.5 { return true }
+        // Extra space between lines.
+        if gap > metrics.typicalGap + lineHeight * 0.5 { return true }
         guard previousEnds else { return false }
         // Short last line or indented first line.
         if metrics.fullWidth > 0 && previous.rect.width < metrics.fullWidth * 0.75 { return true }
@@ -629,9 +632,12 @@ enum TextExtractor {
 
     // Collapse whitespace and strip zero-width chars, but preserve leading and
     // trailing single spaces so segments can be concatenated without losing
-    // word boundaries between italic and non-italic runs.
+    // word boundaries between italic and non-italic runs. Words hyphenated at
+    // a line break are rejoined ("finan-\ncial").
     static func cleanForSpeech(_ text: String) -> String {
-        text.replacingOccurrences(of: "\u{00AD}", with: "")
+        text.replacingOccurrences(of: #"(?<=\p{L})[-\u00AD][ \t]*\r?\n[ \t]*(?=\p{Ll})"#, with: "",
+                                  options: .regularExpression)
+            .replacingOccurrences(of: "\u{00AD}", with: "")
             .replacingOccurrences(of: "\u{200B}", with: "")
             .replacingOccurrences(of: "\u{FEFF}", with: "")
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
@@ -643,6 +649,36 @@ enum TextExtractor {
             .replacingOccurrences(of: "\u{FEFF}", with: "")
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
+    }
+
+    // A word split by a hyphen across the break between two chunks.
+    static func isHyphenatedBreak(_ before: String, _ after: String) -> Bool {
+        let head = before.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail = after.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let last = head.last, last == "-" || last == "\u{00AD}",
+              head.dropLast().last?.isLetter == true,
+              tail.first?.isLowercase == true else { return false }
+        return true
+    }
+
+    // Speech for a phrase that runs on into the next chunk: one utterance
+    // where the styles match, with a space or, for a hyphenated word, none.
+    static func joinAcrossBreak(_ first: [SpeechSegment], _ second: [SpeechSegment],
+                                hyphenated: Bool) -> [SpeechSegment] {
+        guard let last = first.last, let head = second.first else { return first + second }
+        var lastText = last.text
+        if hyphenated && (lastText.hasSuffix("-") || lastText.hasSuffix("\u{00AD}")) {
+            lastText.removeLast()
+        }
+        let separator = hyphenated ? "" : " "
+        var result = Array(first.dropLast())
+        if last.isItalic == head.isItalic {
+            result.append(SpeechSegment(text: lastText + separator + head.text, isItalic: last.isItalic))
+        } else {
+            result.append(SpeechSegment(text: lastText + separator, isItalic: last.isItalic))
+            result.append(head)
+        }
+        return result + second.dropFirst()
     }
 
     static func endsWithSentenceTerminator(_ s: String) -> Bool {
