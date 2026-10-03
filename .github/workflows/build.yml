@@ -1,0 +1,75 @@
+# Builds Falario on every pull request and push to main (build check), and on
+# a version tag (v0.3, …) publishes an unsigned DMG as a GitHub Release.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write  # create releases for tags
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # build number = commit count
+
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build
+        # Ad-hoc signed: runs on any Mac after "Open Anyway"; real signing
+        # and notarisation come with 1.0.
+        run: |
+          xcodebuild -project Falario.xcodeproj -scheme Falario \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            build
+
+      - name: Package DMG
+        run: |
+          APP=build/Build/Products/Release/Falario.app
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
+          DMG="Falario-$VERSION-$BUILD.dmg"
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Falario -srcfolder dmg -ov -format UDZO "$DMG"
+          echo "DMG=$DMG" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.DMG }}
+          path: ${{ env.DMG }}
+          retention-days: 14
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.DMG }}
+          prerelease: true
+          body: |
+            Preview build of Falario ${{ github.ref_name }}, not yet signed by Apple.
+
+            Install: open the DMG, drag Falario to Applications. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
+
+            What's new: see [ROADMAP.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/ROADMAP.md).

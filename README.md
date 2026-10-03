@@ -6,7 +6,7 @@
 
 Falario is a macOS app that reads PDFs aloud – and understands them. It follows the structure of a document the way a person would: figures are shown instead of read, chapters get a pause, a page break does not interrupt a sentence. Made for study scripts, textbooks and papers.
 
-**Status:** version 0.2, in development. Not yet signed or notarised; build it yourself (see below).
+**Status:** version 0.2, in development. Preview builds are on the [Releases](https://github.com/HornManTheWise/falario/releases) page; they are not yet signed by Apple, so macOS asks once: System Settings → Privacy & Security → "Open Anyway". Or build it yourself (see below).
 
 ## Features
 
@@ -49,6 +49,6 @@ In the app: Help → Report a Problem… opens a pre-filled GitHub issue (with o
 
 ## Licence
 
-Falario is open source. The licence (GPL-3.0, required by the eSpeak NG library used for pronunciation) will be added before the first public release.
+Copyright © 2026 the Falario authors. Falario is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and change it; changed versions you share must stay under the same licence.
 
 Built with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice model.

@@ -18,6 +18,10 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 
 **User documentation:** `README.md` (GitHub start page: short feature list, requirements, build; links instead of repeating details), `docs/USER_GUIDE.md` (all functions, settings, shortcuts) and Help > Keyboard Shortcuts (`ShortcutsView.swift`). Update them whenever a feature, setting or shortcut changes; bump the version in the README with each release and tick off `ROADMAP.md`.
 
+**Licence:** GPL-3.0 (`LICENSE`), required anyway by eSpeak NG. New dependencies must be GPL-3.0-compatible.
+
+**CI:** `.github/workflows/build.yml` builds on every pull request and push to `main` (macOS runner, newest Xcode, ad-hoc signed Release) and, for a `v*` tag, attaches an unsigned DMG to a GitHub prerelease. The build check is the only compile check cloud changes get before the Mac: look at it on every pull request. Cloud sessions cannot push tags; the user tags releases (`git tag -a v0.3 -m …` on `main`, then `git push origin v0.3`).
+
 **Cloud sessions run on Linux: no Xcode and no macOS SDK, so the app cannot be built or run there.** Keep cloud changes small and focused, check AppKit/PDFKit/AVFoundation API usage carefully, and say clearly that a change is unbuilt. The user pulls, builds and tests on the Mac.
 
 ## Layout
@@ -59,6 +63,6 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 - **Shortcuts:** Space play/pause, ← → skip, ⌥↑ ⌥↓ speed, Z zoom to text (control bar buttons). Only use keys that exist unmodified on every layout (arrows, letters, Space); [ ] { } / need ⌥ on Swiss and German keyboards and never fire.
 - **Multi-line headings** are detected by font size (at least 1.15× body size) and merged when adjacent on the same page.
 - **Internal GoTo links are stripped on load**, so clicking a heading in the document does not jump to the table of contents. Outline to document navigation still works and selects the heading chunk for reading.
-- **Kokoro** runs locally (sherpa-onnx Swift package, pinned in `project.yml`); the model is downloaded on demand. It speaks English (own lexicon) and, via eSpeak NG, French, Italian, Spanish, Brazilian Portuguese and Hindi, but not German: for other languages the macOS voices are used automatically (`PDFViewModel.usesKokoro`). The language goes per generation in `extra["lang"]`. Falario is open source; eSpeak NG is GPL-3, so the app must stay GPL-compatible.
+- **Kokoro** runs locally (sherpa-onnx Swift package, pinned in `project.yml`); the model is downloaded on demand. It speaks English (own lexicon) and, via eSpeak NG, French, Italian, Spanish, Brazilian Portuguese and Hindi, but not German: for other languages the macOS voices are used automatically (`PDFViewModel.usesKokoro`). The language goes per generation in `extra["lang"]`. eSpeak NG is GPL-3, like Falario.
 - **TTS roadmap:** Piper for German, then device evaluation (chip, RAM, short real-time-factor benchmark) to recommend the best engine per language, then Chatterbox (MLX, Apple Silicon) as a top tier. Models are always downloaded on demand, never bundled.
 - Never commit PDFs. Test material (e.g. a mechanics textbook) stays local.
