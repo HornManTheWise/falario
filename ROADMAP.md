@@ -28,6 +28,8 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [ ] Pronunciation dictionary (abbreviations, units such as kN or MPa)
 - [ ] Word-by-word highlighting (macOS voices)
 - [ ] Footnotes: skip, or read at the end of the paragraph
+- [ ] Drop caps: a large initial ("S" of "Steel") is its own line and is read with the heading; join it to the first word of the paragraph
+- [ ] Text in brackets read as an aside (PR #4)
 - [ ] Show a figure when the text mentions it ("see Figure 4"), for a while, even if it is on another page
 
 ## 0.4 – Voices for every language and Mac
