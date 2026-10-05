@@ -555,11 +555,41 @@ enum TextExtractor {
         return sentences
     }
 
-    static func splitPhrases(_ text: String) -> [(phrase: String, offset: Int, length: Int)] {
+    // Splits a chunk into the pieces spoken one at a time. With
+    // `atCommas` false (Kokoro, which phrases commas itself) only sentence
+    // ends and semicolons split. Pieces under four words that do not end a
+    // sentence ("However,") join the next one: spoken alone, they leave a
+    // gap while the next piece is prepared.
+    static func splitPhrases(_ text: String, atCommas: Bool = true) -> [(phrase: String, offset: Int, length: Int)] {
+        joiningShortPhrases(rawPhrases(text, atCommas: atCommas), in: text)
+    }
+
+    private static func joiningShortPhrases(_ phrases: [(phrase: String, offset: Int, length: Int)],
+                                            in text: String) -> [(phrase: String, offset: Int, length: Int)] {
+        let ns = text as NSString
+        var result: [(phrase: String, offset: Int, length: Int)] = []
+        var pendingStart: Int?
+        for (i, phrase) in phrases.enumerated() {
+            let start = pendingStart ?? phrase.offset
+            let isLast = i == phrases.count - 1
+            let words = ns.substring(with: NSRange(location: start, length: phrase.offset + phrase.length - start))
+                .split(whereSeparator: \.isWhitespace).count
+            if !isLast && words < 4 && !endsWithSentenceTerminator(phrase.phrase) {
+                pendingStart = start
+                continue
+            }
+            let range = NSRange(location: start, length: phrase.offset + phrase.length - start)
+            result.append((ns.substring(with: range), range.location, range.length))
+            pendingStart = nil
+        }
+        return result
+    }
+
+    private static func rawPhrases(_ text: String, atCommas: Bool) -> [(phrase: String, offset: Int, length: Int)] {
         let ns = text as NSString
         let chars = Array(text)
-        let strongBreak: Set<Character> = [".", "!", "?", ",", ";", ":"]
-        let dashBreak: Set<Character> = ["—", "–"]
+        let strongBreak: Set<Character> = atCommas ? [".", "!", "?", ",", ";", ":"] : [".", "!", "?", ";"]
+        let dashBreak: Set<Character> = atCommas ? ["—", "–"] : []
 
         var result: [(String, Int, Int)] = []
         var phraseStartUTF16 = 0

@@ -756,7 +756,7 @@ final class PDFViewModel: ObservableObject {
     // Phrases to speak; a heading's leading number ("1.1", "A.2", "IV.")
     // is left out unless chapter numbers are read.
     private func speakablePhrases(of chunk: TextChunk) -> [Phrase] {
-        var phrases = TextExtractor.splitPhrases(chunk.text)
+        var phrases = TextExtractor.splitPhrases(chunk.text, atCommas: !usesKokoro)
         let skip = chunk.isHeading && !readChapterNumbers ? TextExtractor.headingNumberLength(chunk.text) : 0
         guard skip > 0 else { return phrases }
         phrases = phrases.compactMap { phrase -> Phrase? in
