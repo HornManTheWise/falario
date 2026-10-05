@@ -20,7 +20,7 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 
 **Licence:** GPL-3.0 (`LICENSE`), required anyway by eSpeak NG. New dependencies must be GPL-3.0-compatible.
 
-**CI:** `.github/workflows/build.yml` builds on every pull request and push to `main` (macOS runner, newest Xcode, ad-hoc signed Release) and, for a `v*` tag, attaches an unsigned DMG to a GitHub prerelease. The build check is the only compile check cloud changes get before the Mac: look at it on every pull request. Cloud sessions cannot push tags; the user tags releases (`git tag -a v0.3 -m …` on `main`, then `git push origin v0.3`).
+**CI:** `.github/workflows/build.yml` builds on every pull request and push to `main` (macOS runner, newest Xcode, ad-hoc signed Release) and releases automatically: when `main` carries a version (`project.yml`) without a `v<version>` tag, the workflow creates the tag and a GitHub prerelease with an unsigned DMG (a manually pushed `v*` tag works too). So a release is: bump the version in `project.yml` and `Falario-Info.plist`, tick off `ROADMAP.md`, update README/user guide, merge. The build check is the only compile check cloud changes get before the Mac: look at it on every pull request. Cloud sessions cannot push tags themselves.
 
 **Cloud sessions run on Linux: no Xcode and no macOS SDK, so the app cannot be built or run there.** Keep cloud changes small and focused, check AppKit/PDFKit/AVFoundation API usage carefully, and say clearly that a change is unbuilt. The user pulls, builds and tests on the Mac.
 

@@ -1,5 +1,6 @@
-# Builds Falario on every pull request and push to main (build check), and on
-# a version tag (v0.3, …) publishes an unsigned DMG as a GitHub Release.
+# Builds Falario on every pull request and push to main (build check). When
+# main carries a version (project.yml) that has no release yet, or a version
+# tag (v0.3, …) is pushed, it publishes an unsigned DMG as a GitHub Release.
 name: Build
 
 on:
@@ -51,6 +52,7 @@ jobs:
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
           BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
           DMG="Falario-$VERSION-$BUILD.dmg"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
           hdiutil create -volname Falario -srcfolder dmg -ov -format UDZO "$DMG"
           echo "DMG=$DMG" >> "$GITHUB_ENV"
@@ -61,15 +63,38 @@ jobs:
           path: ${{ env.DMG }}
           retention-days: 14
 
+      # A new version on main gets its tag and release automatically; a
+      # pushed tag is released as it is.
+      - name: Decide on a release
+        id: release
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            TAG="v$VERSION"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.release.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Falario ${{ steps.release.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: ${{ env.DMG }}
           prerelease: true
           body: |
-            Preview build of Falario ${{ github.ref_name }}, not yet signed by Apple.
+            Preview build of Falario ${{ steps.release.outputs.tag }}, not yet signed by Apple.
 
             Install: open the DMG, drag Falario to Applications. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
 
-            What's new: see [ROADMAP.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/ROADMAP.md).
+            What's new: see [ROADMAP.md](https://github.com/${{ github.repository }}/blob/${{ steps.release.outputs.tag }}/ROADMAP.md).
