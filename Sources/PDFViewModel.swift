@@ -317,19 +317,23 @@ final class PDFViewModel: ObservableObject {
             let sample = Self.sampleText(doc: bgDoc, maxChars: 2000)
             let lang = Self.detectLanguageStatic(from: sample)
             let extraction = Self.extractStatic(from: bgDoc)
-            await MainActor.run {
-                guard let self else { return }
-                self.detectedLanguage = lang
-                self.manualLanguage = nil
-                self.updateFilteredVoices()
-                self.chunks = extraction.chunks
-                self.figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
-                self.hasFigures = !extraction.figures.isEmpty
-                self.documentPath = url.path
-                self.restoreReadingPosition()
-                self.updateActiveFigures()
-            }
+            // A direct call, not a MainActor.run closure: capturing the weak
+            // self in a closure that is sent to the main actor is a data-race
+            // error for some Swift compilers.
+            await self?.extractionFinished(extraction, language: lang, path: url.path)
         }
+    }
+
+    private func extractionFinished(_ extraction: ExtractionResult, language: String?, path: String) {
+        detectedLanguage = language
+        manualLanguage = nil
+        updateFilteredVoices()
+        chunks = extraction.chunks
+        figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
+        hasFigures = !extraction.figures.isEmpty
+        documentPath = path
+        restoreReadingPosition()
+        updateActiveFigures()
     }
 
     // Remove internal GoTo link annotations so clicking a chapter heading in the
@@ -752,7 +756,7 @@ final class PDFViewModel: ObservableObject {
     // Phrases to speak; a heading's leading number ("1.1", "A.2", "IV.")
     // is left out unless chapter numbers are read.
     private func speakablePhrases(of chunk: TextChunk) -> [Phrase] {
-        var phrases = TextExtractor.splitPhrases(chunk.text)
+        var phrases = TextExtractor.splitPhrases(chunk.text, atCommas: !usesKokoro)
         let skip = chunk.isHeading && !readChapterNumbers ? TextExtractor.headingNumberLength(chunk.text) : 0
         guard skip > 0 else { return phrases }
         phrases = phrases.compactMap { phrase -> Phrase? in

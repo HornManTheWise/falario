@@ -23,6 +23,8 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 ## 0.3 – Better listening for study texts
 
+- [x] GPL-3.0 licence
+- [ ] Automatic builds (GitHub Actions): build check on every pull request, preview DMG on the Releases page for each version tag
 - [ ] Pronunciation dictionary (abbreviations, units such as kN or MPa)
 - [ ] Word-by-word highlighting (macOS voices)
 - [ ] Footnotes: skip, or read at the end of the paragraph
@@ -41,10 +43,9 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 ## 0.9 – Ready to publish
 
-- [ ] Automatic builds (GitHub Actions)
-- [ ] Signing and notarisation
+- [ ] Signing and notarisation (Apple Developer Program)
 - [ ] Automatic updates (Sparkle)
-- [ ] GPL-3.0 licence, public feedback repository
+- [ ] Public feedback repository
 - [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release
