@@ -185,7 +185,9 @@ enum TextExtractor {
                 let trimmedNS = trimmed as NSString
                 var inner = 0
                 for sentence in sentences {
-                    guard sentence.count > 3 else { continue }
+                    // Short ones count: "The" or "In" at the end of a line starts
+                    // the next sentence. Only fragments without letters go.
+                    guard sentence.contains(where: \.isLetter) else { continue }
                     let searchRange = NSRange(location: inner, length: trimmedNS.length - inner)
                     let found = trimmedNS.range(of: sentence, options: .literal, range: searchRange)
                     guard found.location != NSNotFound else { continue }
