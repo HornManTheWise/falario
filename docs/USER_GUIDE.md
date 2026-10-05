@@ -63,6 +63,7 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - **Quotations** get a slightly longer pause around them; quotations inside a sentence a short one.
 - **Page breaks** in the middle of a sentence are read without a pause; words hyphenated at a line end are joined.
 - **Citations** such as [12] or (Smith, 2020) are skipped. Turn this off in the settings if you want to hear them.
+- **Text in brackets** (round or square) is read as an aside: a short pause before and after, and with macOS voices a slightly lower, quicker voice; Kokoro sets it off like commas.
 - **Italic** words are read with a slightly raised voice (macOS voices).
 
 ## Voices

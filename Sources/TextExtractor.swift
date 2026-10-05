@@ -692,17 +692,40 @@ enum TextExtractor {
             }
         }
 
+        // Brackets: text inside ( ) or [ ] is an aside. The depth is counted
+        // from the start of the chunk, as a phrase may begin inside brackets.
+        var aside = [Bool](repeating: false, count: phraseLength)
+        var opensAside = [Bool](repeating: false, count: phraseLength)
+        var closesAside = [Bool](repeating: false, count: phraseLength)
+        var depth = 0
+        for index in 0..<(phraseOffsetInChunk + phraseLength) {
+            let unit = ns.character(at: index)
+            let isOpen = unit == 0x28 || unit == 0x5B
+            let isClose = unit == 0x29 || unit == 0x5D
+            if isOpen { depth += 1 }
+            let k = index - phraseOffsetInChunk
+            if k >= 0 {
+                if depth > 0 { aside[k] = true }
+                if isOpen && depth == 1 { opensAside[k] = true }
+                if isClose && depth == 1 { closesAside[k] = true }
+            }
+            if isClose && depth > 0 { depth -= 1 }
+        }
+
         var result: [SpeechSegment] = []
         var i = 0
         while i < phraseLength {
             let kind = italic[i]
+            let isAside = aside[i]
             var j = i + 1
-            while j < phraseLength && italic[j] == kind && !opensQuote[j] && !closesQuote[j - 1] { j += 1 }
+            while j < phraseLength && italic[j] == kind && aside[j] == isAside
+                && !opensQuote[j] && !closesQuote[j - 1] && !opensAside[j] && !closesAside[j - 1] { j += 1 }
             let segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
             let cleaned = cleanForSpeech(segText)
             if !cleaned.isEmpty {
-                result.append(SpeechSegment(text: cleaned, isItalic: kind,
-                                            pauseBefore: opensQuote[i], pauseAfter: closesQuote[j - 1]))
+                result.append(SpeechSegment(text: cleaned, isItalic: kind, isAside: isAside,
+                                            pauseBefore: opensQuote[i] || opensAside[i],
+                                            pauseAfter: closesQuote[j - 1] || closesAside[j - 1]))
             }
             i = j
         }
@@ -787,7 +810,7 @@ enum TextExtractor {
         }
         let separator = hyphenated ? "" : " "
         var result = Array(first.dropLast())
-        if last.isItalic == head.isItalic && !last.pauseAfter && !head.pauseBefore {
+        if last.isItalic == head.isItalic && last.isAside == head.isAside && !last.pauseAfter && !head.pauseBefore {
             var merged = last
             merged.text = lastText + separator + head.text
             merged.pauseAfter = head.pauseAfter
