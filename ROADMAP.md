@@ -27,10 +27,10 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Automatic builds (GitHub Actions): build check on every pull request, preview DMG on the Releases page for each version tag
 - [x] Pronunciation dictionary (abbreviations, units such as kN or MPa)
 - [ ] Word-by-word highlighting (macOS voices)
-- [ ] Footnotes: skip, or read at the end of the paragraph
+- [x] Footnotes: skip, or read at the end of the paragraph
 - [x] Drop caps: a large initial ("S" of "Steel") is its own line and is read with the heading; join it to the first word of the paragraph
 - [x] Text in brackets read as an aside
-- [ ] Show a figure when the text mentions it ("see Figure 4"), for a while, even if it is on another page
+- [x] Show a figure when the text mentions it ("see Figure 4"), for a while, even if it is on another page
 
 ## 0.4 – Voices for every language and Mac
 

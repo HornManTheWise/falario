@@ -10,8 +10,8 @@ Falario is a macOS app that reads PDFs aloud – and understands them. It follow
 
 ## Features
 
-- **Reads like a person:** headings, paragraphs and quotations get natural pauses, and asides in brackets are spoken as asides; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined; units and abbreviations (kN, e.g.) are said in full, and you can set how a word is pronounced.
-- **Figures, tables and formulas** are not read but shown in a floating card while their paragraph is read, without covering the line being read.
+- **Reads like a person:** headings, paragraphs and quotations get natural pauses, and asides in brackets are spoken as asides; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined; units and abbreviations (kN, e.g.) are said in full, and you can set how a word is pronounced; footnotes are read after their paragraph or skipped.
+- **Figures, tables and formulas** are not read but shown in a floating card while their paragraph is read, without covering the line being read; a figure the text refers to ("see Figure 4") is shown too.
 - **Follow along:** the phrase being read is highlighted; zoom to text fills the window with the text column and follows the reading. Click anywhere to start reading there.
 - **Voices:** the macOS voices in every language, or **Kokoro**, a natural-sounding neural voice that runs entirely on your Mac (English, French, Italian, Spanish, Portuguese).
 - **Controls:** keyboard shortcuts, media keys, headphone buttons, Control Centre and the Touch Bar; sleep timer; resumes where you left off.

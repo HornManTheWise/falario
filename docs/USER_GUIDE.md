@@ -55,6 +55,7 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - Close the card with ✕; it comes back with the next figure.
 - Turn figures on or off with the picture button in the toolbar.
 - Captions ("Figure 4: …") are not read either; they are shown with the figure.
+- When the text refers to a figure or table ("see Figure 4", "Abb. 2 zeigt"), that figure is shown for about 20 seconds, even if it is on another page. The reference is matched to the caption.
 
 ## How Falario reads
 
@@ -67,6 +68,7 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - **Italic** words are read with a slightly raised voice (macOS voices).
 - **Drop caps** (a large first letter set beside the paragraph) are read with their word, not as a letter of their own.
 - **Units and abbreviations** such as kN, MPa, mm, e.g. or Fig. are said in full in the document's language. Turn this off in the settings if you prefer the short forms.
+- **Footnotes** are read after the paragraph that refers to them, with a short pause before and after; the footnote numbers in the text are not spoken. Choose **Skip** in the settings to leave footnotes out. Falario recognises a footnote by its marker in the text and the matching small-type line at the bottom of the page.
 - **Pronunciation:** settings → **Pronunciation…** lets you say how a word is spoken, e.g. an acronym or a name. Matching is exact (upper and lower case count); your entries take precedence over the built-in list, and the highlight still shows the document's text.
 
 ## Voices
@@ -87,6 +89,7 @@ Open the settings (⚙︎) and choose an engine:
 | Skip citations such as [12] or (Smith, 2020) | On |
 | Say units and abbreviations in full (kN, e.g.) | On |
 | Pronunciation… | No entries |
+| Footnotes | Read after the paragraph |
 | Language | Automatic |
 | Voice | Best available for the language |
 
