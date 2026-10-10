@@ -757,19 +757,8 @@ enum TextExtractor {
             if chars[i] == "." || chars[i] == "!" || chars[i] == "?" {
                 let prevDigit = i > 0 && chars[i-1].isNumber
                 let nextDigit = i + 1 < chars.count && chars[i+1].isNumber
-                var isAbbrev = false
-                if chars[i] == "." {
-                    var w = ""
-                    var j = i - 1
-                    while j >= 0 && chars[j].isLetter {
-                        w.insert(chars[j], at: w.startIndex)
-                        j -= 1
-                    }
-                    isAbbrev = isKnownAbbreviation(w)
-                }
-                if (prevDigit && nextDigit) || isAbbrev {
-                    // don't split
-                } else {
+                let ends = chars[i] == "." ? periodEndsSentence(chars, at: i) : !(prevDigit && nextDigit)
+                if ends {
                     let t = current.trimmingCharacters(in: .whitespaces)
                     if !t.isEmpty { sentences.append(t) }
                     current = ""
@@ -844,19 +833,8 @@ enum TextExtractor {
             if strongBreak.contains(c) {
                 let prevDigit = i > 0 && chars[i-1].isNumber
                 let nextDigit = i + 1 < chars.count && chars[i+1].isNumber
-                var isAbbrev = false
-                if c == "." {
-                    var w = ""
-                    var j = i - 1
-                    while j >= 0 && chars[j].isLetter {
-                        w.insert(chars[j], at: w.startIndex)
-                        j -= 1
-                    }
-                    isAbbrev = isKnownAbbreviation(w)
-                }
-                if !(prevDigit && nextDigit) && !isAbbrev {
-                    shouldBreak = true
-                }
+                // Not inside a number ("1,000"); a full stop only at a sentence end.
+                shouldBreak = c == "." ? periodEndsSentence(chars, at: i) : !(prevDigit && nextDigit)
             } else if dashBreak.contains(c) {
                 let prevSpace = i > 0 && chars[i-1].isWhitespace
                 let nextSpace = i + 1 < chars.count && chars[i+1].isWhitespace
@@ -875,14 +853,38 @@ enum TextExtractor {
         return result
     }
 
+    // Whether the full stop at `i` ends a sentence: not inside a number
+    // (3.14), not after a known abbreviation (Fig.) and not in a dotted
+    // abbreviation of single letters ("i.e.", "e.g.", "z. B.", "U.S.").
+    static func periodEndsSentence(_ chars: [Character], at i: Int) -> Bool {
+        let prevDigit = i > 0 && chars[i - 1].isNumber
+        let nextDigit = i + 1 < chars.count && chars[i + 1].isNumber
+        if prevDigit && nextDigit { return false }
+        var start = i
+        while start > 0 && chars[start - 1].isLetter { start -= 1 }
+        let word = String(chars[start..<i])
+        if isKnownAbbreviation(word) { return false }
+        guard word.count == 1 else { return true }
+        // A single letter: part of a dotted abbreviation when another
+        // dotted letter precedes or follows it (one space allowed).
+        var before = start - 1
+        if before >= 0 && chars[before] == " " { before -= 1 }
+        if before >= 1 && chars[before] == "." && chars[before - 1].isLetter { return false }
+        var after = i + 1
+        if after < chars.count && chars[after] == " " { after += 1 }
+        if after + 1 < chars.count && chars[after].isLetter && chars[after + 1] == "." { return false }
+        return true
+    }
+
     static func isKnownAbbreviation(_ word: String) -> Bool {
         guard !word.isEmpty else { return false }
         let lower = word.lowercased()
         let list: Set<String> = [
-            "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc",
-            "fig", "eq", "no", "vol", "chap", "ch", "sec",
-            "bzw", "ca", "ggf", "geb", "ggü", "inkl", "max", "min",
-            "usw", "ua", "uzw", "evtl", "zb", "dh", "sog"
+            "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "cf", "al",
+            "fig", "figs", "eq", "eqs", "no", "vol", "chap", "ch", "sec", "tab", "approx", "resp", "incl",
+            "bzw", "ca", "ggf", "geb", "ggü", "inkl", "max", "min", "vgl", "bspw", "nr",
+            "usw", "ua", "uzw", "evtl", "zb", "dh", "sog", "abb", "gl", "kap",
+            "env", "cfr", "aprox", "cap",
         ]
         return list.contains(lower)
     }
