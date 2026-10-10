@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.2. Falario is in development; things may still change.
+Version 0.3. Falario is in development; things may still change.
 
 ## Getting started
 
@@ -55,6 +55,7 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - Close the card with ✕; it comes back with the next figure.
 - Turn figures on or off with the picture button in the toolbar.
 - Captions ("Figure 4: …") are not read either; they are shown with the figure.
+- When the text refers to a figure or table ("see Figure 4", "Abb. 2 zeigt"), that figure is shown for about 20 seconds, even if it is on another page. The reference is matched to the caption.
 
 ## How Falario reads
 
@@ -63,7 +64,12 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - **Quotations** get a slightly longer pause around them; quotations inside a sentence a short one.
 - **Page breaks** in the middle of a sentence are read without a pause; words hyphenated at a line end are joined.
 - **Citations** such as [12] or (Smith, 2020) are skipped. Turn this off in the settings if you want to hear them.
+- **Text in brackets** (round or square) is read as an aside: a short pause before and after, and with macOS voices a slightly lower, quicker voice; Kokoro sets it off like commas.
 - **Italic** words are read with a slightly raised voice (macOS voices).
+- **Drop caps** (a large first letter set beside the paragraph) are read with their word, not as a letter of their own.
+- **Units and abbreviations** such as kN, MPa, mm, e.g. or Fig. are said in full in the document's language. Turn this off in the settings if you prefer the short forms.
+- **Footnotes** are read after the paragraph that refers to them, with a short pause before and after; the footnote numbers in the text are not spoken. Choose **Skip** in the settings to leave footnotes out. Falario recognises a footnote by its marker in the text and the matching small-type line at the bottom of the page.
+- **Pronunciation:** settings → **Pronunciation…** lets you say how a word is spoken, e.g. an acronym or a name. Matching is exact (upper and lower case count); your entries take precedence over the built-in list, and the highlight still shows the document's text.
 
 ## Voices
 
@@ -81,6 +87,9 @@ Open the settings (⚙︎) and choose an engine:
 | Engine | macOS |
 | Read chapter numbers | Off |
 | Skip citations such as [12] or (Smith, 2020) | On |
+| Say units and abbreviations in full (kN, e.g.) | On |
+| Pronunciation… | No entries |
+| Footnotes | Read after the paragraph |
 | Language | Automatic |
 | Voice | Best available for the language |
 
@@ -88,6 +97,10 @@ Open the settings (⚙︎) and choose an engine:
 
 Help → **Report a Problem…** opens a form: describe what happened, choose whether to include diagnostics for the current page (page text only if you allow it) and, if you may share the document, a PDF excerpt of the current page and its neighbours. Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account.
 
+## Updates
+
+Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; drag Falario to Applications to install it. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
+
 ## Privacy
 
-Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model and, if you report a problem, the GitHub page you submit yourself.
+Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model, the daily check for new releases (a request to GitHub that carries no personal data) and, if you report a problem, the GitHub page you submit yourself.

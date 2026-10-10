@@ -14,6 +14,24 @@ struct TextChunk {
     let paragraphID: Int
     // The paragraph is a quotation; it gets a longer pause around it.
     var isQuote = false
+    // A drop cap opens the text: this many UTF-16 units, then the line
+    // break before the rest of the word ("S\nteel"). Spoken as one word.
+    var dropCapLength = 0
+    // A footnote, placed after the paragraph that refers to it; read or
+    // skipped as the user chooses.
+    var isFootnote = false
+    // UTF-16 ranges within `text` left out of speech: footnote markers in
+    // the text, the marker at the start of a footnote.
+    var omittedRanges: [NSRange] = []
+}
+
+// A footnote on a page: its marker ("1", "*"), the range of its text and
+// the length of the marker (with the space after) at its start.
+struct Footnote {
+    let key: String
+    let range: NSRange
+    let markerLength: Int
+    let lineIndices: [Int]
 }
 
 struct ExtractionResult {
@@ -39,6 +57,21 @@ enum TextExtractor {
         var continuesFromPreviousPage = false
         // Figures not yet passed in reading order (end of a page).
         var carried: [PageFigure] = []
+        // A drop cap waiting for the first line of its paragraph.
+        var pendingDropCap: NSRange?
+        // Footnotes waiting for their paragraph to end.
+        var pendingFootnotes: [(paragraphID: Int, chunk: TextChunk)] = []
+
+        // Footnotes are read once their paragraph is over, before the next
+        // paragraph starts.
+        func appendChunk(_ chunk: TextChunk) {
+            let due = pendingFootnotes.filter { $0.paragraphID < chunk.paragraphID }
+            if !due.isEmpty {
+                result += due.map(\.chunk)
+                pendingFootnotes.removeAll { $0.paragraphID < chunk.paragraphID }
+            }
+            result.append(chunk)
+        }
 
         for pageIdx in 0..<doc.pageCount {
             guard let page = doc.page(at: pageIdx) else { continue }
@@ -63,21 +96,44 @@ enum TextExtractor {
             let largeFontRanges = bodyFontSize.map { largeFontIndices(for: page, bodySize: $0) } ?? IndexSet()
             let italicPageRanges = italicIndices(for: page)
             let metrics = paragraphMetrics(lines.filter { !$0.isFigureText })
+            let (footnoteMarkers, pageFootnotes) = footnotes(on: page, ns: ns, lines: lines,
+                                                             smallFontRanges: smallFontRanges,
+                                                             recurringLines: recurringLines)
+            var unplacedFootnotes = pageFootnotes
+
+            // The footnote as a chunk of its own; the marker is not spoken.
+            func footnoteChunk(_ note: Footnote, paragraphID: Int) -> TextChunk {
+                TextChunk(text: ns.substring(with: note.range), pageIndex: pageIdx,
+                          rangeInPage: note.range, isHeading: false,
+                          italicRanges: localizedItalicRanges(pageItalics: italicPageRanges, chunkRange: note.range),
+                          paragraphID: paragraphID, isFootnote: true,
+                          omittedRanges: [NSRange(location: 0, length: note.markerLength)])
+            }
 
             var currentStart = -1
             var currentEnd = -1
+            var currentDropCapLength = 0
 
             func flushCurrent() {
                 guard currentStart >= 0, currentEnd > currentStart else {
-                    currentStart = -1; currentEnd = -1; return
+                    currentStart = -1; currentEnd = -1; currentDropCapLength = 0; return
                 }
                 let range = NSRange(location: currentStart, length: currentEnd - currentStart)
                 let text = ns.substring(with: range)
                 let italics = localizedItalicRanges(pageItalics: italicPageRanges, chunkRange: range)
-                result.append(TextChunk(text: text, pageIndex: pageIdx,
-                                        rangeInPage: range, isHeading: false,
-                                        italicRanges: italics, paragraphID: paragraphID))
-                currentStart = -1; currentEnd = -1
+                // Footnote markers in this chunk: not spoken, and their
+                // footnotes follow the paragraph.
+                let markers = footnoteMarkers.filter { NSLocationInRange($0.range.location, range) }
+                let omitted = markers.map { NSRange(location: $0.range.location - range.location, length: $0.range.length) }
+                appendChunk(TextChunk(text: text, pageIndex: pageIdx,
+                                      rangeInPage: range, isHeading: false,
+                                      italicRanges: italics, paragraphID: paragraphID,
+                                      dropCapLength: currentDropCapLength, omittedRanges: omitted))
+                for marker in markers {
+                    guard let i = unplacedFootnotes.firstIndex(where: { $0.key == marker.key }) else { continue }
+                    pendingFootnotes.append((paragraphID, footnoteChunk(unplacedFootnotes.remove(at: i), paragraphID: paragraphID)))
+                }
+                currentStart = -1; currentEnd = -1; currentDropCapLength = 0
             }
 
             // A figure belongs to the paragraph being read when reading passes
@@ -102,7 +158,7 @@ enum TextExtractor {
             var afterHeading = false
             var figureSincePreviousBody = false
 
-            for line in lines {
+            for (lineIndex, line) in lines.enumerated() {
                 let contentRange = line.range
                 let contentStart = contentRange.location
                 let contentLen = contentRange.length
@@ -124,11 +180,20 @@ enum TextExtractor {
                     || shouldSkipLine(trimmed)
                     || recurringLines.contains(normalizeForHeaderMatch(trimmed)) {
                     flushCurrent()
+                    pendingDropCap = nil
+                    continue
+                }
+
+                // A drop cap is set large, so it would pass as a heading.
+                if isDropCap(line, before: lines[(lineIndex + 1)...].first(where: { !$0.isFigureText })) {
+                    flushCurrent()
+                    pendingDropCap = contentRange
                     continue
                 }
 
                 if detectHeading(trimmed) || inLargeFont {
                     flushCurrent()
+                    pendingDropCap = nil
                     // A figure just before a heading stays with the paragraph
                     // that precedes it.
                     anchorFigures(at: line, to: max(paragraphID, 1))
@@ -155,9 +220,9 @@ enum TextExtractor {
                         paragraphID += 1
                         let italics = localizedItalicRanges(pageItalics: italicPageRanges,
                                                             chunkRange: contentRange)
-                        result.append(TextChunk(text: trimmed, pageIndex: pageIdx,
-                                                rangeInPage: contentRange, isHeading: true,
-                                                italicRanges: italics, paragraphID: paragraphID))
+                        appendChunk(TextChunk(text: trimmed, pageIndex: pageIdx,
+                                              rangeInPage: contentRange, isHeading: true,
+                                              italicRanges: italics, paragraphID: paragraphID))
                     }
                     previousBody = nil
                     afterHeading = true
@@ -166,7 +231,9 @@ enum TextExtractor {
                 }
 
                 let startsParagraph: Bool
-                if let previous = previousBody {
+                if pendingDropCap != nil {
+                    startsParagraph = true
+                } else if let previous = previousBody {
                     startsParagraph = startsNewParagraph(line, after: previous, metrics: metrics,
                                                          acrossFigure: figureSincePreviousBody)
                 } else {
@@ -185,7 +252,9 @@ enum TextExtractor {
                 let trimmedNS = trimmed as NSString
                 var inner = 0
                 for sentence in sentences {
-                    guard sentence.count > 3 else { continue }
+                    // Short ones count: "The" or "In" at the end of a line starts
+                    // the next sentence. Only fragments without letters go.
+                    guard sentence.contains(where: \.isLetter) else { continue }
                     let searchRange = NSRange(location: inner, length: trimmedNS.length - inner)
                     let found = trimmedNS.range(of: sentence, options: .literal, range: searchRange)
                     guard found.location != NSNotFound else { continue }
@@ -194,7 +263,14 @@ enum TextExtractor {
                     let sentEnd = sentStart + found.length
 
                     if currentStart < 0 {
-                        currentStart = sentStart
+                        // The drop cap is the first letter of this word.
+                        if let dropCap = pendingDropCap, dropCap.location + dropCap.length <= sentStart {
+                            currentStart = dropCap.location
+                            currentDropCapLength = dropCap.length
+                        } else {
+                            currentStart = sentStart
+                        }
+                        pendingDropCap = nil
                         currentEnd = sentEnd
                         continue
                     }
@@ -213,9 +289,16 @@ enum TextExtractor {
                 }
             }
             flushCurrent()
+            pendingDropCap = nil
+            // Footnotes whose marker was not found in the text (in a heading,
+            // in a figure) follow the page's last paragraph.
+            for note in unplacedFootnotes {
+                pendingFootnotes.append((paragraphID, footnoteChunk(note, paragraphID: paragraphID)))
+            }
             continuesFromPreviousPage = previousBody.map { !endsWithSentenceTerminator($0.text) } ?? false
             carried += pending
         }
+        result += pendingFootnotes.map(\.chunk)
         for var f in carried {
             f.paragraphID = paragraphID
             figures.append(f)
@@ -267,6 +350,141 @@ enum TextExtractor {
             typicalGap: gaps.isEmpty ? 0 : gaps.sorted()[gaps.count / 2],
             fullWidth: widths.isEmpty ? 0 : widths[min(widths.count - 1, widths.count * 9 / 10)]
         )
+    }
+
+    // Footnote markers in the running text and the footnotes they refer to.
+    // A marker is a superscript in small type (or a superscript digit) inside
+    // a body line; a footnote is a run of small-type lines below the body
+    // text opening with the same marker. Only pairs count: a small digit
+    // without a footnote on the page is an exponent or an endnote and stays,
+    // a numbered small line without a marker is not a footnote.
+    static func footnotes(on page: PDFPage, ns: NSString, lines: [PageLine], smallFontRanges: IndexSet,
+                          recurringLines: Set<String>) -> (markers: [(range: NSRange, key: String)], notes: [Footnote]) {
+        func indexSet(_ range: NSRange) -> IndexSet {
+            IndexSet(integersIn: range.location..<(range.location + range.length))
+        }
+        func isSmall(_ line: PageLine) -> Bool {
+            smallFontRanges.intersection(indexSet(line.range)).count * 2 > line.range.length
+        }
+        let body = lines.filter {
+            !$0.isFigureText && !$0.rect.isNull && !isSmall($0) && !shouldSkipLine($0.text)
+                && !recurringLines.contains(normalizeForHeaderMatch($0.text))
+        }
+        guard let bodyBottom = body.map(\.rect.minY).min() else { return ([], []) }
+
+        let superscriptDigits = "¹²³⁴⁵⁶⁷⁸⁹⁰"
+        func normalized(_ marker: String) -> String {
+            String(marker.map { c -> Character in
+                guard let i = superscriptDigits.firstIndex(of: c) else { return c }
+                return Array("1234567890")[superscriptDigits.distance(from: superscriptDigits.startIndex, to: i)]
+            })
+        }
+        let markerPattern = #"^(\d{1,3}|[¹²³⁴⁵⁶⁷⁸⁹⁰]{1,3}|[*†‡§¶]{1,3})$"#
+
+        var markers: [(range: NSRange, key: String)] = []
+        for line in body where !detectHeading(line.text) {
+            var candidates = smallFontRanges.intersection(indexSet(line.range)).rangeView
+                .map { NSRange(location: $0.lowerBound, length: $0.count) }
+            // Superscript digits are markers whatever their size.
+            var search = NSRange(location: line.range.location, length: line.range.length)
+            while true {
+                let found = ns.range(of: "[¹²³⁴⁵⁶⁷⁸⁹⁰]+", options: .regularExpression, range: search)
+                guard found.location != NSNotFound else { break }
+                candidates.append(found)
+                search = NSRange(location: found.location + found.length,
+                                 length: line.range.location + line.range.length - found.location - found.length)
+            }
+            for range in candidates {
+                // Not at the line start (a list number), short, a marker.
+                guard range.location > line.range.location, range.length <= 3 else { continue }
+                let text = ns.substring(with: range)
+                guard text.range(of: markerPattern, options: .regularExpression) != nil else { continue }
+                // Where PDFKit gives the glyph's own box, a subscript (CO₂
+                // set with a small 2) sits low and is not a marker.
+                let box = textBounds(page: page, range: range)
+                if !box.isNull, box.height < line.rect.height * 0.9, box.midY <= line.rect.midY { continue }
+                markers.append((range, normalized(text)))
+            }
+        }
+
+        var notes: [Footnote] = []
+        var current: (key: String, start: Int, end: Int, marker: Int, lines: [Int])?
+        func close() {
+            if let c = current {
+                notes.append(Footnote(key: c.key, range: NSRange(location: c.start, length: c.end - c.start),
+                                      markerLength: c.marker, lineIndices: c.lines))
+            }
+            current = nil
+        }
+        let openingPattern = #"^(\d{1,3}|[¹²³⁴⁵⁶⁷⁸⁹⁰]{1,3}|[*†‡§¶]{1,3})\s*(?=[^\d\s])"#
+        for (i, line) in lines.enumerated() {
+            guard !line.isFigureText, !line.rect.isNull, isSmall(line), !isCaption(line.text),
+                  !recurringLines.contains(normalizeForHeaderMatch(line.text)),
+                  line.rect.maxY <= bodyBottom + 2 else { close(); continue }
+            if let opening = line.text.range(of: openingPattern, options: .regularExpression) {
+                close()
+                let marker = String(line.text[opening])
+                current = (normalized(marker.trimmingCharacters(in: .whitespaces)), line.range.location,
+                           line.range.location + line.range.length, marker.utf16.count, [i])
+            } else if current != nil, current?.lines.last == i - 1 {
+                current?.end = line.range.location + line.range.length
+                current?.lines.append(i)
+            } else {
+                close()
+            }
+        }
+        close()
+
+        let noteKeys = Set(notes.map(\.key))
+        markers = markers.filter { noteKeys.contains($0.key) }
+        let markerKeys = Set(markers.map(\.key))
+        notes = notes.filter { markerKeys.contains($0.key) }
+        return (markers, notes)
+    }
+
+    // "figure 4" for a caption "Figure 4: …" or "Abb. 4 …", "table 2.1" for
+    // a table; nil when the line is not a caption.
+    static func captionLabel(_ text: String) -> String? {
+        let pattern = #"^(Figure|Fig\.|FIGURE|FIG\.|Abbildung|Abb\.|ABBILDUNG|Figura|Table|Tab\.|TABLE|Tabelle|TABELLE|Tabella|Tableau|Tabela)\s+\d+(?:[-–.]\d+)*[a-z]?"#
+        guard let match = text.range(of: pattern, options: .regularExpression) else { return nil }
+        return figureKey(text[match])
+    }
+
+    // Figures and tables the text refers to ("see Figure 4", "Abb. 2 zeigt"),
+    // as caption labels.
+    static func figureMentions(in text: String) -> [String] {
+        let pattern = #"\b(Figures?|Figs?\.|Abbildung(?:en)?|Abb\.|Figur[ae]s?|Tables?|Tab\.|Tabellen?|Tabell[ae]|Tableaux?|Tabelas?)\s+\d+(?:[-–.]\d+)*[a-z]?"#
+        var keys: [String] = []
+        var search = text.startIndex..<text.endIndex
+        while let match = text.range(of: pattern, options: [.regularExpression, .caseInsensitive], range: search) {
+            if let key = figureKey(text[match]), !keys.contains(key) { keys.append(key) }
+            search = match.upperBound..<text.endIndex
+        }
+        return keys
+    }
+
+    // Kind and number: "figure 4", "table 2-1".
+    private static func figureKey(_ mention: Substring) -> String? {
+        let parts = mention.split(whereSeparator: \.isWhitespace)
+        guard parts.count >= 2, let word = parts.first?.lowercased(), let number = parts.last else { return nil }
+        let kind = word.hasPrefix("tab") ? "table" : "figure"
+        return kind + " " + number.replacingOccurrences(of: "–", with: "-")
+    }
+
+    // A drop cap: one large letter (a quotation mark may precede it) on a
+    // line of its own, next to the first line of its paragraph, which starts
+    // in lower case and comes right after it in the page text.
+    static func isDropCap(_ line: PageLine, before next: PageLine?) -> Bool {
+        guard let next, !line.rect.isNull, !next.rect.isNull,
+              line.text.range(of: #"^[“"„«‘']?\p{Lu}$"#, options: .regularExpression) != nil,
+              next.text.first?.isLowercase == true,
+              next.range.location >= line.range.location + line.range.length,
+              next.range.location - (line.range.location + line.range.length) <= 3,
+              line.rect.height >= next.rect.height * 1.8,
+              next.rect.minX >= line.rect.maxX - 2,
+              next.rect.minY < line.rect.maxY, next.rect.maxY > line.rect.minY
+        else { return false }
+        return true
     }
 
     static func startsNewParagraph(_ line: PageLine, after previous: PageLine,
@@ -335,14 +553,23 @@ enum TextExtractor {
             out += "  \(fmt(r.rect)) images \(r.imageCount) h \(r.hLines) v \(r.vLines)\n"
         }
         out += "Figures: \(figures.count)\n"
-        for f in figures { out += "  \(f.kind) \(fmt(f.rect))\n" }
-        out += "Lines (F figure text, M formula, C caption, H heading): \(lines.count)\n"
+        for f in figures { out += "  \(f.kind) \(fmt(f.rect))" + (f.label.map { " \($0)" } ?? "") + "\n" }
+        let smallRanges = detectBodyFontSize(doc: doc).map { smallFontIndices(for: page, bodySize: $0) } ?? IndexSet()
+        let (markers, notes) = footnotes(on: page, ns: (page.string ?? "") as NSString, lines: lines,
+                                         smallFontRanges: smallRanges,
+                                         recurringLines: detectRecurringHeadersFooters(doc: doc))
+        out += "Footnote markers: " + markers.map { "\($0.key) at \($0.range.location)" }.joined(separator: ", ") + "\n"
+        out += "Footnotes: " + notes.map { "\($0.key) lines \($0.lineIndices.map(String.init).joined(separator: "+"))" }
+            .joined(separator: ", ") + "\n"
+        let footnoteLines = Set(notes.flatMap(\.lineIndices))
+        out += "Lines (F figure text, M formula, C caption, H heading, N footnote): \(lines.count)\n"
         for (i, line) in lines.enumerated() {
             var flags = ""
             if line.isFigureText { flags += "F" }
             if line.isFormula { flags += "M" }
             if isCaption(line.text) { flags += "C" }
             if detectHeading(line.text) { flags += "H" }
+            if footnoteLines.contains(i) { flags += "N" }
             let text = includeText ? String(line.text.prefix(70)) : "<\(line.range.length) chars>"
             out += "  \(i) [\(flags)] \(fmt(line.rect)) \(text)\n"
         }
@@ -665,7 +892,9 @@ enum TextExtractor {
     static func segments(chunkText: String,
                          phraseOffsetInChunk: Int,
                          phraseLength: Int,
-                         italicRanges: [NSRange]) -> [SpeechSegment] {
+                         italicRanges: [NSRange],
+                         dropCapLength: Int = 0,
+                         omittedRanges: [NSRange] = []) -> [SpeechSegment] {
         guard phraseLength > 0 else { return [] }
         let ns = chunkText as NSString
 
@@ -674,6 +903,14 @@ enum TextExtractor {
             let s = max(r.location - phraseOffsetInChunk, 0)
             let e = min(r.location + r.length - phraseOffsetInChunk, phraseLength)
             if s < e { for i in s..<e { italic[i] = true } }
+        }
+
+        // A drop cap takes the style of its word, so they stay one segment.
+        let dropCap = phraseOffsetInChunk == 0 ? min(dropCapLength, phraseLength) : 0
+        if dropCap > 0 {
+            var wordStart = dropCap
+            while wordStart < phraseLength && isWhitespace(ns.character(at: wordStart)) { wordStart += 1 }
+            if wordStart < phraseLength { for i in 0..<dropCap { italic[i] = italic[wordStart] } }
         }
 
         // Quotation marks: a segment starts at an opening one and ends after
@@ -692,17 +929,42 @@ enum TextExtractor {
             }
         }
 
+        // Brackets: text inside ( ) or [ ] is an aside. The depth is counted
+        // from the start of the chunk, as a phrase may begin inside brackets.
+        var aside = [Bool](repeating: false, count: phraseLength)
+        var opensAside = [Bool](repeating: false, count: phraseLength)
+        var closesAside = [Bool](repeating: false, count: phraseLength)
+        var depth = 0
+        for index in 0..<(phraseOffsetInChunk + phraseLength) {
+            let unit = ns.character(at: index)
+            let isOpen = unit == 0x28 || unit == 0x5B
+            let isClose = unit == 0x29 || unit == 0x5D
+            if isOpen { depth += 1 }
+            let k = index - phraseOffsetInChunk
+            if k >= 0 {
+                if depth > 0 { aside[k] = true }
+                if isOpen && depth == 1 { opensAside[k] = true }
+                if isClose && depth == 1 { closesAside[k] = true }
+            }
+            if isClose && depth > 0 { depth -= 1 }
+        }
+
         var result: [SpeechSegment] = []
         var i = 0
         while i < phraseLength {
             let kind = italic[i]
+            let isAside = aside[i]
             var j = i + 1
-            while j < phraseLength && italic[j] == kind && !opensQuote[j] && !closesQuote[j - 1] { j += 1 }
-            let segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
+            while j < phraseLength && italic[j] == kind && aside[j] == isAside
+                && !opensQuote[j] && !closesQuote[j - 1] && !opensAside[j] && !closesAside[j - 1] { j += 1 }
+            var segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
+            if !omittedRanges.isEmpty { segText = removing(omittedRanges, from: segText, at: phraseOffsetInChunk + i) }
+            if i == 0 && dropCap > 0 { segText = joiningDropCap(segText, length: dropCap) }
             let cleaned = cleanForSpeech(segText)
             if !cleaned.isEmpty {
-                result.append(SpeechSegment(text: cleaned, isItalic: kind,
-                                            pauseBefore: opensQuote[i], pauseAfter: closesQuote[j - 1]))
+                result.append(SpeechSegment(text: cleaned, isItalic: kind, isAside: isAside,
+                                            pauseBefore: opensQuote[i] || opensAside[i],
+                                            pauseAfter: closesQuote[j - 1] || closesAside[j - 1]))
             }
             i = j
         }
@@ -715,6 +977,30 @@ enum TextExtractor {
             result = result.filter { !$0.text.isEmpty }
         }
         return result
+    }
+
+    // The segment's text without the omitted ranges (chunk-relative;
+    // `start` is the segment's offset in the chunk).
+    private static func removing(_ omitted: [NSRange], from text: String, at start: Int) -> String {
+        let ns = NSMutableString(string: text)
+        for range in omitted.sorted(by: { $0.location > $1.location }) {
+            let lower = max(range.location - start, 0)
+            let upper = min(range.location + range.length - start, ns.length)
+            if upper > lower { ns.deleteCharacters(in: NSRange(location: lower, length: upper - lower)) }
+        }
+        return ns as String
+    }
+
+    // "S\nteel" → "Steel": the line break after a drop cap is not a word boundary.
+    private static func joiningDropCap(_ text: String, length: Int) -> String {
+        let ns = text as NSString
+        guard ns.length > length else { return text }
+        let rest = ns.substring(from: length).drop(while: { $0.isWhitespace })
+        return ns.substring(to: length) + String(rest)
+    }
+
+    private static func isWhitespace(_ unit: unichar) -> Bool {
+        unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D || unit == 0xA0
     }
 
     // Double quotation marks of any style: " “ ” „ ‟ « ».
@@ -787,7 +1073,7 @@ enum TextExtractor {
         }
         let separator = hyphenated ? "" : " "
         var result = Array(first.dropLast())
-        if last.isItalic == head.isItalic && !last.pauseAfter && !head.pauseBefore {
+        if last.isItalic == head.isItalic && last.isAside == head.isAside && !last.pauseAfter && !head.pauseBefore {
             var merged = last
             merged.text = lastText + separator + head.text
             merged.pauseAfter = head.pauseAfter

@@ -11,6 +11,8 @@ struct ContentView: View {
     @State private var hiddenFigureIDs: [Int] = []
     @State private var showProblemReport = false
     @State private var showShortcuts = false
+    @State private var showPronunciation = false
+    @StateObject private var updates = UpdateChecker()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,10 +21,25 @@ struct ContentView: View {
             } else {
                 mainContent
             }
+            if let release = updates.available {
+                updateBanner(release)
+            }
             Divider()
             ControlBarView(vm: vm, model: vm.kokoroModel)
         }
         .navigationTitle(vm.fileName)
+        .task { updates.checkIfDue() }
+        .onReceive(NotificationCenter.default.publisher(for: .checkForUpdates)) { _ in
+            Task { await updates.check(manual: true) }
+        }
+        .alert("Updates", isPresented: Binding(
+            get: { updates.message != nil },
+            set: { if !$0 { updates.message = nil } }
+        ), presenting: updates.message) { _ in
+            Button("OK", role: .cancel) { updates.message = nil }
+        } message: { msg in
+            Text(msg)
+        }
         .background(WindowTouchBar(touchBar: vm.readerTouchBar.touchBar))
         .sheet(isPresented: $showProblemReport) {
             ProblemReportView(vm: vm)
@@ -35,6 +52,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showShortcuts)) { _ in
             showShortcuts = true
+        }
+        .sheet(isPresented: $showPronunciation) {
+            PronunciationView(vm: vm)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showPronunciation)) { _ in
+            showPronunciation = true
         }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },
@@ -153,6 +176,21 @@ struct ContentView: View {
         .onChange(of: vm.activeFigures.map(\.id)) { ids in
             if ids != hiddenFigureIDs { hiddenFigureIDs = [] }
         }
+    }
+
+    // A newer release on GitHub; the download is a DMG to install by hand.
+    private func updateBanner(_ release: UpdateRelease) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle")
+                .foregroundStyle(Color.accentColor)
+            Text("Falario \(release.version) is available.")
+            Spacer()
+            Button("Download") { updates.open(release) }
+            Button("Later") { updates.dismiss() }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color.accentColor.opacity(0.1))
     }
 
     private var emptyState: some View {

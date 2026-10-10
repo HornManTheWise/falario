@@ -41,6 +41,24 @@ final class PDFViewModel: ObservableObject {
     @Published var skipCitations: Bool = true {
         didSet { UserDefaults.standard.set(skipCitations, forKey: "skipCitations") }
     }
+    // Say units and abbreviations in full ("kN", "e.g."); on by default.
+    @Published var expandAbbreviations: Bool = true {
+        didSet { UserDefaults.standard.set(expandAbbreviations, forKey: "expandAbbreviations") }
+    }
+    // The user's own spoken forms, applied in every language.
+    @Published var pronunciationEntries: [PronunciationEntry] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(pronunciationEntries) {
+                UserDefaults.standard.set(data, forKey: "pronunciationEntries")
+            }
+        }
+    }
+    // Compiled replacements for the current language and entries.
+    private var pronunciation: (key: String, rules: [Pronunciation.Rule]) = ("", [])
+    // Footnotes: read after their paragraph, or passed over.
+    @Published var footnoteMode: FootnoteMode = .afterParagraph {
+        didSet { UserDefaults.standard.set(footnoteMode.rawValue, forKey: "footnoteMode") }
+    }
     // Stops playback after a while or at the end of the chapter.
     @Published var sleepTimer: SleepTimer = .off {
         didSet {
@@ -135,6 +153,12 @@ final class PDFViewModel: ObservableObject {
     private var documentPath: String?
     private var figuresByParagraph: [Int: [PageFigure]] = [:]
     private var figureImageCache: [Int: NSImage] = [:]
+    // Figures by caption label ("figure 4"), for references in the text.
+    private var figuresByLabel: [String: PageFigure] = [:]
+    // A figure the text referred to, shown for a while wherever it is.
+    private var mentionedFigure: PageFigure?
+    private var mentionTask: Task<Void, Never>?
+    private static let mentionSeconds = 20
 
     init() {
         allVoices = VoiceInfo.loadAll()
@@ -146,6 +170,16 @@ final class PDFViewModel: ObservableObject {
         readChapterNumbers = defaults.bool(forKey: "readChapterNumbers")
         if defaults.object(forKey: "skipCitations") != nil {
             skipCitations = defaults.bool(forKey: "skipCitations")
+        }
+        if defaults.object(forKey: "expandAbbreviations") != nil {
+            expandAbbreviations = defaults.bool(forKey: "expandAbbreviations")
+        }
+        if let data = defaults.data(forKey: "pronunciationEntries"),
+           let entries = try? JSONDecoder().decode([PronunciationEntry].self, from: data) {
+            pronunciationEntries = entries
+        }
+        if let raw = defaults.string(forKey: "footnoteMode"), let mode = FootnoteMode(rawValue: raw) {
+            footnoteMode = mode
         }
         if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
@@ -304,7 +338,9 @@ final class PDFViewModel: ObservableObject {
         fileName = url.deletingPathExtension().lastPathComponent
         chunks = []
         figuresByParagraph = [:]
+        figuresByLabel = [:]
         figureImageCache = [:]
+        clearMentionedFigure()
         hasFigures = false
         currentChunkIndex = 0
         cursorHighlight = nil
@@ -330,6 +366,11 @@ final class PDFViewModel: ObservableObject {
         updateFilteredVoices()
         chunks = extraction.chunks
         figuresByParagraph = Dictionary(grouping: extraction.figures, by: \.paragraphID)
+        figuresByLabel = [:]
+        for figure in extraction.figures {
+            guard let label = figure.label, figuresByLabel[label] == nil else { continue }
+            figuresByLabel[label] = figure
+        }
         hasFigures = !extraction.figures.isEmpty
         documentPath = path
         restoreReadingPosition()
@@ -408,11 +449,39 @@ final class PDFViewModel: ObservableObject {
 
     private func updateActiveFigures() {
         let paragraph = currentChunkIndex < chunks.count ? chunks[currentChunkIndex].paragraphID : nil
-        let wanted = paragraph.flatMap { figuresByParagraph[$0] } ?? []
+        var wanted = paragraph.flatMap { figuresByParagraph[$0] } ?? []
+        if let mentioned = mentionedFigure, !wanted.contains(where: { $0.id == mentioned.id }) {
+            wanted.insert(mentioned, at: 0)
+        }
         guard wanted.map(\.id) != activeFigures.map(\.id) else { return }
         activeFigures = wanted.compactMap { figure in
             figureImage(for: figure).map { FigureImage(id: figure.id, kind: figure.kind, image: $0) }
         }
+    }
+
+    // "See Figure 4": the figure with that caption is shown for a while,
+    // even if it is on another page. A new reference replaces it.
+    private func noteFigureMentions(in text: String) {
+        guard !figuresByLabel.isEmpty else { return }
+        for key in TextExtractor.figureMentions(in: text) {
+            guard let figure = figuresByLabel[key] else { continue }
+            mentionTask?.cancel()
+            mentionedFigure = figure
+            updateActiveFigures()
+            mentionTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.mentionSeconds))
+                guard !Task.isCancelled, let self, self.mentionedFigure?.id == figure.id else { return }
+                self.mentionedFigure = nil
+                self.updateActiveFigures()
+            }
+            return
+        }
+    }
+
+    private func clearMentionedFigure() {
+        mentionTask?.cancel()
+        mentionTask = nil
+        mentionedFigure = nil
     }
 
     // Renders the figure's page area at 3x for a sharp panel image.
@@ -597,11 +666,15 @@ final class PDFViewModel: ObservableObject {
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
+                if chunk.isFootnote && footnoteMode == .skip {
+                    currentChunkIndex += 1
+                    continue
+                }
                 let phrases = speakablePhrases(of: chunk)
                 let skipBelow = currentChunkIndex == startIndex ? startOffset : 0
                 let skipCount = spokenAhead
                 spokenAhead = 0
-                let nextChunk = currentChunkIndex + 1 < chunks.count ? chunks[currentChunkIndex + 1] : nil
+                let nextChunk = nextSpokenChunk(after: currentChunkIndex)
                 let runsOn = nextChunk.map { Self.sentenceRunsOn(from: chunk, to: $0) } ?? false
 
                 for (index, phrase) in phrases.enumerated() {
@@ -612,12 +685,15 @@ final class PDFViewModel: ObservableObject {
                     // Skip phrases that end before the user's click offset
                     if offset + length <= skipBelow { continue }
 
+                    if hasFigures { noteFigureMentions(in: phrase.phrase) }
                     var highlight = phraseSelection(chunk, offset: offset, length: length)
                     var segments = TextExtractor.segments(
                         chunkText: chunk.text,
                         phraseOffsetInChunk: offset,
                         phraseLength: length,
-                        italicRanges: chunk.italicRanges
+                        italicRanges: chunk.italicRanges,
+                        dropCapLength: chunk.dropCapLength,
+                        omittedRanges: chunk.omittedRanges
                     )
                     // Speak the sentence's continuation in the same utterance,
                     // so a page break causes no pause.
@@ -689,6 +765,8 @@ final class PDFViewModel: ObservableObject {
             if chunk.isQuote || next.isQuote { seconds += 0.4 }
         }
         if chunk.isHeading { seconds = max(seconds, 0.4) }
+        // A footnote is set off from its paragraph like a paragraph of its own.
+        if chunk.isFootnote != next.isFootnote { seconds = max(seconds, paragraphPause, 0.3) }
         if next.isHeading {
             // A new chapter gets the longest pause, a section a bit less.
             let extra = TextExtractor.headingLevel(next.text) == 1 ? 1.0 : 0.5
@@ -698,15 +776,30 @@ final class PDFViewModel: ObservableObject {
         return seconds
     }
 
-    // Text as spoken: citations left out when chosen. Applied to both the
-    // phrase and its prefetch, so the prepared audio matches.
+    // Text as spoken: citations left out when chosen, units and the user's
+    // words in their spoken form. Applied to both the phrase and its
+    // prefetch, so the prepared audio matches.
     private func speech(_ segments: [SpeechSegment]) -> [SpeechSegment] {
-        guard skipCitations else { return segments }
+        let rules = pronunciationRules()
+        guard skipCitations || !rules.isEmpty else { return segments }
         return segments.compactMap { segment in
             var segment = segment
-            segment.text = TextExtractor.removingCitations(segment.text)
+            if skipCitations { segment.text = TextExtractor.removingCitations(segment.text) }
+            segment.text = Pronunciation.apply(rules, to: segment.text)
             return segment.text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : segment
         }
+    }
+
+    // Rebuilt when the language, the setting or the entries change.
+    private func pronunciationRules() -> [Pronunciation.Rule] {
+        let entries = pronunciationEntries.map { "\($0.word)=\($0.spoken)" }.joined(separator: "\u{1F}")
+        let key = "\(effectiveLanguage ?? "")|\(expandAbbreviations)|\(entries)"
+        if pronunciation.key != key {
+            pronunciation = (key, Pronunciation.rules(language: effectiveLanguage,
+                                                      builtIn: expandAbbreviations,
+                                                      custom: pronunciationEntries))
+        }
+        return pronunciation.rules
     }
 
     // Time is up, or the next chunk opens a new chapter. Checked between
@@ -728,7 +821,8 @@ final class PDFViewModel: ObservableObject {
 
     private static func segments(of phrase: Phrase, in chunk: TextChunk) -> [SpeechSegment] {
         TextExtractor.segments(chunkText: chunk.text, phraseOffsetInChunk: phrase.offset,
-                               phraseLength: phrase.length, italicRanges: chunk.italicRanges)
+                               phraseLength: phrase.length, italicRanges: chunk.italicRanges,
+                               dropCapLength: chunk.dropCapLength, omittedRanges: chunk.omittedRanges)
     }
 
     // A chunk's last phrase joined with the first phrase of the chunk its
@@ -773,9 +867,19 @@ final class PDFViewModel: ObservableObject {
     // The sentence continues in the next chunk: same paragraph and no
     // sentence end, e.g. across a page break or a skipped figure.
     private static func sentenceRunsOn(from chunk: TextChunk, to next: TextChunk) -> Bool {
-        !chunk.isHeading && !next.isHeading
+        !chunk.isHeading && !next.isHeading && !chunk.isFootnote && !next.isFootnote
             && chunk.paragraphID == next.paragraphID
             && !TextExtractor.endsWithSentenceTerminator(chunk.text)
+    }
+
+    // The chunk read after `index`; footnotes are passed over when skipped.
+    private func nextSpokenChunk(after index: Int) -> TextChunk? {
+        var i = index + 1
+        while i < chunks.count {
+            if !(chunks[i].isFootnote && footnoteMode == .skip) { return chunks[i] }
+            i += 1
+        }
+        return nil
     }
 
     func pause() {
@@ -792,6 +896,8 @@ final class PDFViewModel: ObservableObject {
         currentChunkIndex = 0
         keepSavedPosition = false
         cursorHighlight = nil
+        clearMentionedFigure()
+        updateActiveFigures()
     }
 
     func jumpTo(index: Int) {
@@ -811,6 +917,11 @@ final class PDFViewModel: ObservableObject {
         jumpTo(index: currentChunkIndex - 1)
     }
 
+}
+
+enum FootnoteMode: String, CaseIterable {
+    case skip
+    case afterParagraph
 }
 
 enum SleepTimer: Hashable {

@@ -36,6 +36,11 @@ final class MacOSTTSEngine: NSObject, TTSEngine {
             } else {
                 u.pitchMultiplier = 1.0
             }
+            if seg.isAside {
+                // An aside: a little lower and quicker, as people speak in brackets.
+                u.pitchMultiplier *= 0.92
+                u.rate = (rate * 1.05).clamped(to: 0.1...1.0)
+            }
             if seg.pauseBefore { u.preUtteranceDelay += Self.quotePause }
             if seg.pauseAfter { u.postUtteranceDelay += Self.quotePause }
             return u

@@ -16,6 +16,9 @@ struct FalarioApp: App {
                 Button("Report a Problem…") {
                     NotificationCenter.default.post(name: .reportProblem, object: nil)
                 }
+                Button("Check for Updates…") {
+                    NotificationCenter.default.post(name: .checkForUpdates, object: nil)
+                }
             }
         }
     }

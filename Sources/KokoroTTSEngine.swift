@@ -65,7 +65,19 @@ final class KokoroTTSEngine: TTSEngine {
     // MARK: Generation
 
     private static func text(of segments: [SpeechSegment]) -> String {
-        segments.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        segments.map(Self.spoken).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // Kokoro has no per-segment prosody and ignores brackets, so an aside is
+    // set off with commas, which it phrases with a short pause and a dip.
+    private static func spoken(_ segment: SpeechSegment) -> String {
+        guard segment.isAside else { return segment.text }
+        let inner = segment.text.filter { !"()[]".contains($0) }
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !inner.isEmpty else { return "" }
+        let lead = segment.pauseBefore ? ", " : " "
+        let trail = segment.pauseAfter ? ", " : " "
+        return lead + inner + trail
     }
 
     private func requestKey(_ text: String, _ speed: Double) -> String {

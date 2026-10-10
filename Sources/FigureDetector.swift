@@ -14,6 +14,8 @@ struct PageFigure: Identifiable {
     let kind: Kind
     // Paragraph during which the figure is shown (see TextChunk.paragraphID).
     var paragraphID: Int = 0
+    // Caption label ("figure 4", "table 2"), so the text can refer to it.
+    var label: String?
 }
 
 // A line of page text with its position, as seen by figure detection.
@@ -159,6 +161,7 @@ enum FigureDetector {
                 let above = line.rect.minY - fig.maxY
                 if overlapsX && ((below >= 0 && below <= 24) || (above >= 0 && above <= 24)) {
                     result[f].rect = result[f].rect.union(line.rect)
+                    if result[f].label == nil { result[f].label = TextExtractor.captionLabel(line.text) }
                 }
             }
         }
@@ -251,7 +254,8 @@ enum FigureDetector {
                 if f.kind == .table { kind = .table }
                 return true
             }
-            figures.append(PageFigure(id: 0, pageIndex: pageIndex, rect: rect, kind: kind))
+            figures.append(PageFigure(id: 0, pageIndex: pageIndex, rect: rect, kind: kind,
+                                      label: TextExtractor.captionLabel(lines[c].text)))
         }
         return figures
     }

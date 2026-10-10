@@ -6,6 +6,8 @@ import Foundation
 struct SpeechSegment {
     var text: String
     var isItalic: Bool
+    // Inside parentheses or square brackets: spoken as an aside.
+    var isAside = false
     // A quotation opens at the start / closes at the end of this segment;
     // engines that can pause per segment add a short pause there.
     var pauseBefore = false
