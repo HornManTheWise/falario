@@ -97,6 +97,10 @@ Open the settings (⚙︎) and choose an engine:
 
 Help → **Report a Problem…** opens a form: describe what happened, choose whether to include diagnostics for the current page (page text only if you allow it) and, if you may share the document, a PDF excerpt of the current page and its neighbours. Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account.
 
+## Updates
+
+Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; drag Falario to Applications to install it. The builds are not signed yet, so the first time you open a downloaded version, right-click it and choose **Open**.
+
 ## Privacy
 
-Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model and, if you report a problem, the GitHub page you submit yourself.
+Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model, the daily check for new releases (a request to GitHub that carries no personal data) and, if you report a problem, the GitHub page you submit yourself.

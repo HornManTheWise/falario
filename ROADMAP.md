@@ -30,6 +30,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Footnotes: skip, or read at the end of the paragraph
 - [x] Drop caps: a large initial ("S" of "Steel") is its own line and is read with the heading; join it to the first word of the paragraph
 - [x] Text in brackets read as an aside
+- [x] Update check: Help > Check for Updates… and once a day, with a download bar (installing in the app needs signed builds, see 0.9)
 - [x] Show a figure when the text mentions it ("see Figure 4"), for a while, even if it is on another page
 
 ## 0.4 – Voices for every language and Mac
