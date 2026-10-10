@@ -12,7 +12,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - Local Kokoro voices (English, French, Italian, Spanish, Portuguese)
 - Problem reports to GitHub, version label, update script
 
-## 0.2 – Everyday use (current)
+## 0.2 – Everyday use (done)
 
 - [x] Resume where you left off, per PDF
 - [x] Sleep timer: 15–60 minutes or end of chapter
@@ -21,7 +21,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] User guide (`docs/USER_GUIDE.md`) and Help > Keyboard Shortcuts
 - [x] README on GitHub
 
-## 0.3 – Better listening for study texts
+## 0.3 – Better listening for study texts (current)
 
 - [x] GPL-3.0 licence
 - [x] Automatic builds (GitHub Actions): build check on every pull request, preview DMG on the Releases page for each version tag

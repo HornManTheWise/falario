@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.2. Falario is in development; things may still change.
+Version 0.3. Falario is in development; things may still change.
 
 ## Getting started
 
@@ -99,7 +99,7 @@ Help → **Report a Problem…** opens a form: describe what happened, choose wh
 
 ## Updates
 
-Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; drag Falario to Applications to install it. The builds are not signed yet, so the first time you open a downloaded version, right-click it and choose **Open**.
+Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; drag Falario to Applications to install it. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
 
 ## Privacy
 
