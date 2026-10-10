@@ -41,6 +41,20 @@ final class PDFViewModel: ObservableObject {
     @Published var skipCitations: Bool = true {
         didSet { UserDefaults.standard.set(skipCitations, forKey: "skipCitations") }
     }
+    // Say units and abbreviations in full ("kN", "e.g."); on by default.
+    @Published var expandAbbreviations: Bool = true {
+        didSet { UserDefaults.standard.set(expandAbbreviations, forKey: "expandAbbreviations") }
+    }
+    // The user's own spoken forms, applied in every language.
+    @Published var pronunciationEntries: [PronunciationEntry] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(pronunciationEntries) {
+                UserDefaults.standard.set(data, forKey: "pronunciationEntries")
+            }
+        }
+    }
+    // Compiled replacements for the current language and entries.
+    private var pronunciation: (key: String, rules: [Pronunciation.Rule]) = ("", [])
     // Stops playback after a while or at the end of the chapter.
     @Published var sleepTimer: SleepTimer = .off {
         didSet {
@@ -146,6 +160,13 @@ final class PDFViewModel: ObservableObject {
         readChapterNumbers = defaults.bool(forKey: "readChapterNumbers")
         if defaults.object(forKey: "skipCitations") != nil {
             skipCitations = defaults.bool(forKey: "skipCitations")
+        }
+        if defaults.object(forKey: "expandAbbreviations") != nil {
+            expandAbbreviations = defaults.bool(forKey: "expandAbbreviations")
+        }
+        if let data = defaults.data(forKey: "pronunciationEntries"),
+           let entries = try? JSONDecoder().decode([PronunciationEntry].self, from: data) {
+            pronunciationEntries = entries
         }
         if let savedPause = defaults.object(forKey: "paragraphPause") as? Double { paragraphPause = savedPause }
         manualLanguage = defaults.string(forKey: "manualLanguage")
@@ -617,7 +638,8 @@ final class PDFViewModel: ObservableObject {
                         chunkText: chunk.text,
                         phraseOffsetInChunk: offset,
                         phraseLength: length,
-                        italicRanges: chunk.italicRanges
+                        italicRanges: chunk.italicRanges,
+                        dropCapLength: chunk.dropCapLength
                     )
                     // Speak the sentence's continuation in the same utterance,
                     // so a page break causes no pause.
@@ -698,15 +720,30 @@ final class PDFViewModel: ObservableObject {
         return seconds
     }
 
-    // Text as spoken: citations left out when chosen. Applied to both the
-    // phrase and its prefetch, so the prepared audio matches.
+    // Text as spoken: citations left out when chosen, units and the user's
+    // words in their spoken form. Applied to both the phrase and its
+    // prefetch, so the prepared audio matches.
     private func speech(_ segments: [SpeechSegment]) -> [SpeechSegment] {
-        guard skipCitations else { return segments }
+        let rules = pronunciationRules()
+        guard skipCitations || !rules.isEmpty else { return segments }
         return segments.compactMap { segment in
             var segment = segment
-            segment.text = TextExtractor.removingCitations(segment.text)
+            if skipCitations { segment.text = TextExtractor.removingCitations(segment.text) }
+            segment.text = Pronunciation.apply(rules, to: segment.text)
             return segment.text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : segment
         }
+    }
+
+    // Rebuilt when the language, the setting or the entries change.
+    private func pronunciationRules() -> [Pronunciation.Rule] {
+        let entries = pronunciationEntries.map { "\($0.word)=\($0.spoken)" }.joined(separator: "\u{1F}")
+        let key = "\(effectiveLanguage ?? "")|\(expandAbbreviations)|\(entries)"
+        if pronunciation.key != key {
+            pronunciation = (key, Pronunciation.rules(language: effectiveLanguage,
+                                                      builtIn: expandAbbreviations,
+                                                      custom: pronunciationEntries))
+        }
+        return pronunciation.rules
     }
 
     // Time is up, or the next chunk opens a new chapter. Checked between
@@ -728,7 +765,8 @@ final class PDFViewModel: ObservableObject {
 
     private static func segments(of phrase: Phrase, in chunk: TextChunk) -> [SpeechSegment] {
         TextExtractor.segments(chunkText: chunk.text, phraseOffsetInChunk: phrase.offset,
-                               phraseLength: phrase.length, italicRanges: chunk.italicRanges)
+                               phraseLength: phrase.length, italicRanges: chunk.italicRanges,
+                               dropCapLength: chunk.dropCapLength)
     }
 
     // A chunk's last phrase joined with the first phrase of the chunk its

@@ -65,6 +65,9 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - **Citations** such as [12] or (Smith, 2020) are skipped. Turn this off in the settings if you want to hear them.
 - **Text in brackets** (round or square) is read as an aside: a short pause before and after, and with macOS voices a slightly lower, quicker voice; Kokoro sets it off like commas.
 - **Italic** words are read with a slightly raised voice (macOS voices).
+- **Drop caps** (a large first letter set beside the paragraph) are read with their word, not as a letter of their own.
+- **Units and abbreviations** such as kN, MPa, mm, e.g. or Fig. are said in full in the document's language. Turn this off in the settings if you prefer the short forms.
+- **Pronunciation:** settings → **Pronunciation…** lets you say how a word is spoken, e.g. an acronym or a name. Matching is exact (upper and lower case count); your entries take precedence over the built-in list, and the highlight still shows the document's text.
 
 ## Voices
 
@@ -82,6 +85,8 @@ Open the settings (⚙︎) and choose an engine:
 | Engine | macOS |
 | Read chapter numbers | Off |
 | Skip citations such as [12] or (Smith, 2020) | On |
+| Say units and abbreviations in full (kN, e.g.) | On |
+| Pronunciation… | No entries |
 | Language | Automatic |
 | Voice | Best available for the language |
 

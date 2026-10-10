@@ -14,6 +14,9 @@ struct TextChunk {
     let paragraphID: Int
     // The paragraph is a quotation; it gets a longer pause around it.
     var isQuote = false
+    // A drop cap opens the text: this many UTF-16 units, then the line
+    // break before the rest of the word ("S\nteel"). Spoken as one word.
+    var dropCapLength = 0
 }
 
 struct ExtractionResult {
@@ -39,6 +42,8 @@ enum TextExtractor {
         var continuesFromPreviousPage = false
         // Figures not yet passed in reading order (end of a page).
         var carried: [PageFigure] = []
+        // A drop cap waiting for the first line of its paragraph.
+        var pendingDropCap: NSRange?
 
         for pageIdx in 0..<doc.pageCount {
             guard let page = doc.page(at: pageIdx) else { continue }
@@ -66,18 +71,20 @@ enum TextExtractor {
 
             var currentStart = -1
             var currentEnd = -1
+            var currentDropCapLength = 0
 
             func flushCurrent() {
                 guard currentStart >= 0, currentEnd > currentStart else {
-                    currentStart = -1; currentEnd = -1; return
+                    currentStart = -1; currentEnd = -1; currentDropCapLength = 0; return
                 }
                 let range = NSRange(location: currentStart, length: currentEnd - currentStart)
                 let text = ns.substring(with: range)
                 let italics = localizedItalicRanges(pageItalics: italicPageRanges, chunkRange: range)
                 result.append(TextChunk(text: text, pageIndex: pageIdx,
                                         rangeInPage: range, isHeading: false,
-                                        italicRanges: italics, paragraphID: paragraphID))
-                currentStart = -1; currentEnd = -1
+                                        italicRanges: italics, paragraphID: paragraphID,
+                                        dropCapLength: currentDropCapLength))
+                currentStart = -1; currentEnd = -1; currentDropCapLength = 0
             }
 
             // A figure belongs to the paragraph being read when reading passes
@@ -102,7 +109,7 @@ enum TextExtractor {
             var afterHeading = false
             var figureSincePreviousBody = false
 
-            for line in lines {
+            for (lineIndex, line) in lines.enumerated() {
                 let contentRange = line.range
                 let contentStart = contentRange.location
                 let contentLen = contentRange.length
@@ -124,11 +131,20 @@ enum TextExtractor {
                     || shouldSkipLine(trimmed)
                     || recurringLines.contains(normalizeForHeaderMatch(trimmed)) {
                     flushCurrent()
+                    pendingDropCap = nil
+                    continue
+                }
+
+                // A drop cap is set large, so it would pass as a heading.
+                if isDropCap(line, before: lines[(lineIndex + 1)...].first(where: { !$0.isFigureText })) {
+                    flushCurrent()
+                    pendingDropCap = contentRange
                     continue
                 }
 
                 if detectHeading(trimmed) || inLargeFont {
                     flushCurrent()
+                    pendingDropCap = nil
                     // A figure just before a heading stays with the paragraph
                     // that precedes it.
                     anchorFigures(at: line, to: max(paragraphID, 1))
@@ -166,7 +182,9 @@ enum TextExtractor {
                 }
 
                 let startsParagraph: Bool
-                if let previous = previousBody {
+                if pendingDropCap != nil {
+                    startsParagraph = true
+                } else if let previous = previousBody {
                     startsParagraph = startsNewParagraph(line, after: previous, metrics: metrics,
                                                          acrossFigure: figureSincePreviousBody)
                 } else {
@@ -196,7 +214,14 @@ enum TextExtractor {
                     let sentEnd = sentStart + found.length
 
                     if currentStart < 0 {
-                        currentStart = sentStart
+                        // The drop cap is the first letter of this word.
+                        if let dropCap = pendingDropCap, dropCap.location + dropCap.length <= sentStart {
+                            currentStart = dropCap.location
+                            currentDropCapLength = dropCap.length
+                        } else {
+                            currentStart = sentStart
+                        }
+                        pendingDropCap = nil
                         currentEnd = sentEnd
                         continue
                     }
@@ -215,6 +240,7 @@ enum TextExtractor {
                 }
             }
             flushCurrent()
+            pendingDropCap = nil
             continuesFromPreviousPage = previousBody.map { !endsWithSentenceTerminator($0.text) } ?? false
             carried += pending
         }
@@ -269,6 +295,22 @@ enum TextExtractor {
             typicalGap: gaps.isEmpty ? 0 : gaps.sorted()[gaps.count / 2],
             fullWidth: widths.isEmpty ? 0 : widths[min(widths.count - 1, widths.count * 9 / 10)]
         )
+    }
+
+    // A drop cap: one large letter (a quotation mark may precede it) on a
+    // line of its own, next to the first line of its paragraph, which starts
+    // in lower case and comes right after it in the page text.
+    static func isDropCap(_ line: PageLine, before next: PageLine?) -> Bool {
+        guard let next, !line.rect.isNull, !next.rect.isNull,
+              line.text.range(of: #"^[“"„«‘']?\p{Lu}$"#, options: .regularExpression) != nil,
+              next.text.first?.isLowercase == true,
+              next.range.location >= line.range.location + line.range.length,
+              next.range.location - (line.range.location + line.range.length) <= 3,
+              line.rect.height >= next.rect.height * 1.8,
+              next.rect.minX >= line.rect.maxX - 2,
+              next.rect.minY < line.rect.maxY, next.rect.maxY > line.rect.minY
+        else { return false }
+        return true
     }
 
     static func startsNewParagraph(_ line: PageLine, after previous: PageLine,
@@ -667,7 +709,8 @@ enum TextExtractor {
     static func segments(chunkText: String,
                          phraseOffsetInChunk: Int,
                          phraseLength: Int,
-                         italicRanges: [NSRange]) -> [SpeechSegment] {
+                         italicRanges: [NSRange],
+                         dropCapLength: Int = 0) -> [SpeechSegment] {
         guard phraseLength > 0 else { return [] }
         let ns = chunkText as NSString
 
@@ -676,6 +719,14 @@ enum TextExtractor {
             let s = max(r.location - phraseOffsetInChunk, 0)
             let e = min(r.location + r.length - phraseOffsetInChunk, phraseLength)
             if s < e { for i in s..<e { italic[i] = true } }
+        }
+
+        // A drop cap takes the style of its word, so they stay one segment.
+        let dropCap = phraseOffsetInChunk == 0 ? min(dropCapLength, phraseLength) : 0
+        if dropCap > 0 {
+            var wordStart = dropCap
+            while wordStart < phraseLength && isWhitespace(ns.character(at: wordStart)) { wordStart += 1 }
+            if wordStart < phraseLength { for i in 0..<dropCap { italic[i] = italic[wordStart] } }
         }
 
         // Quotation marks: a segment starts at an opening one and ends after
@@ -722,7 +773,8 @@ enum TextExtractor {
             var j = i + 1
             while j < phraseLength && italic[j] == kind && aside[j] == isAside
                 && !opensQuote[j] && !closesQuote[j - 1] && !opensAside[j] && !closesAside[j - 1] { j += 1 }
-            let segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
+            var segText = ns.substring(with: NSRange(location: phraseOffsetInChunk + i, length: j - i))
+            if i == 0 && dropCap > 0 { segText = joiningDropCap(segText, length: dropCap) }
             let cleaned = cleanForSpeech(segText)
             if !cleaned.isEmpty {
                 result.append(SpeechSegment(text: cleaned, isItalic: kind, isAside: isAside,
@@ -740,6 +792,18 @@ enum TextExtractor {
             result = result.filter { !$0.text.isEmpty }
         }
         return result
+    }
+
+    // "S\nteel" → "Steel": the line break after a drop cap is not a word boundary.
+    private static func joiningDropCap(_ text: String, length: Int) -> String {
+        let ns = text as NSString
+        guard ns.length > length else { return text }
+        let rest = ns.substring(from: length).drop(while: { $0.isWhitespace })
+        return ns.substring(to: length) + String(rest)
+    }
+
+    private static func isWhitespace(_ unit: unichar) -> Bool {
+        unit == 0x20 || unit == 0x09 || unit == 0x0A || unit == 0x0D || unit == 0xA0
     }
 
     // Double quotation marks of any style: " “ ” „ ‟ « ».

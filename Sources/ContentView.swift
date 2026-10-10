@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var hiddenFigureIDs: [Int] = []
     @State private var showProblemReport = false
     @State private var showShortcuts = false
+    @State private var showPronunciation = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,6 +36,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showShortcuts)) { _ in
             showShortcuts = true
+        }
+        .sheet(isPresented: $showPronunciation) {
+            PronunciationView(vm: vm)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showPronunciation)) { _ in
+            showPronunciation = true
         }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },

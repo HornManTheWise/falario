@@ -51,6 +51,34 @@
         }
       }
     },
+    "Add a word" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wort hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un mot"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una parola"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar uma palavra"
+          }
+        }
+      }
+    },
     "American" : {
       "localizations" : {
         "de" : {
@@ -975,6 +1003,34 @@
         }
       }
     },
+    "No entries yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Einträge."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune entrée pour l'instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna voce finora."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda sem entradas."
+          }
+        }
+      }
+    },
     "No premium voices for this language" : {
       "localizations" : {
         "de" : {
@@ -1367,6 +1423,62 @@
         }
       }
     },
+    "Pronunciation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussprache"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prononciation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronuncia"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronúncia"
+          }
+        }
+      }
+    },
+    "Pronunciation…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussprache…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prononciation…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronuncia…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronúncia…"
+          }
+        }
+      }
+    },
     "Read chapter numbers" : {
       "localizations" : {
         "de" : {
@@ -1531,6 +1643,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comunicar um problema…"
+          }
+        }
+      }
+    },
+    "Say units and abbreviations in full (kN, e.g.)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einheiten und Abkürzungen ausgeschrieben lesen (kN, z. B.)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les unités et abréviations en toutes lettres (kN, p. ex.)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi unità e abbreviazioni per esteso (kN, ad es.)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler unidades e abreviaturas por extenso (kN, p. ex.)"
           }
         }
       }
@@ -1703,6 +1843,34 @@
         }
       }
     },
+    "Spoken as" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprochen als"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prononcé comme"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letto come"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lido como"
+          }
+        }
+      }
+    },
     "Standard" : {
       "localizations" : {
         "de" : {
@@ -1839,6 +2007,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O que aconteceu e o que era esperado?"
+          }
+        }
+      }
+    },
+    "Word" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palavra"
+          }
+        }
+      }
+    },
+    "Words are replaced before they are spoken; the highlight is not affected. Upper and lower case count. Units and common abbreviations are built in; your entries take precedence." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter werden vor dem Sprechen ersetzt; die Hervorhebung bleibt unverändert. Gross- und Kleinschreibung zählt. Einheiten und gängige Abkürzungen sind eingebaut; deine Einträge haben Vorrang."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots sont remplacés avant d'être lus ; le surlignage n'est pas modifié. Majuscules et minuscules comptent. Les unités et abréviations courantes sont intégrées ; vos entrées ont la priorité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parole vengono sostituite prima di essere lette; l'evidenziazione non cambia. Maiuscole e minuscole contano. Unità e abbreviazioni comuni sono integrate; le tue voci hanno la precedenza."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As palavras são substituídas antes de serem lidas; o realce não é alterado. Maiúsculas e minúsculas contam. Unidades e abreviaturas comuns estão incluídas; as suas entradas têm prioridade."
           }
         }
       }

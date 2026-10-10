@@ -229,6 +229,10 @@ struct SettingsPopoverView: View {
 
             Toggle("Read chapter numbers", isOn: $vm.readChapterNumbers)
             Toggle("Skip citations such as [12] or (Smith, 2020)", isOn: $vm.skipCitations)
+            Toggle("Say units and abbreviations in full (kN, e.g.)", isOn: $vm.expandAbbreviations)
+            Button("Pronunciation…") {
+                NotificationCenter.default.post(name: .showPronunciation, object: nil)
+            }
 
             Group {
                 Divider()
