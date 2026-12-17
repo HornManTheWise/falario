@@ -1,6 +1,7 @@
 #!/bin/bash
 # Updates Falario from GitHub: pulls the branch, builds it and replaces
-# /Applications/Falario.app, then starts the new version.
+# /Applications/Falario.app, then starts the new version. It keeps only
+# that one copy: the build product is deleted and other copies are listed.
 #
 #   scripts/update.sh            current branch
 #   scripts/update.sh <branch>   switch to <branch> first
@@ -38,6 +39,29 @@ main() {
     echo "==> Installing to /Applications"
     rm -rf /Applications/Falario.app
     cp -R "$app" /Applications/
+
+    # One Falario per Mac: drop the build products, so Spotlight, Open With
+    # and the media keys only know /Applications/Falario.app. The next
+    # build recreates them from the intermediates.
+    lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+    for built in build/Build/Products/*/Falario.app; do
+        [ -d "$built" ] || continue
+        "$lsregister" -u "$built" >/dev/null 2>&1 || true
+        rm -rf "$built"
+    done
+
+    # Point out other copies (old downloads, a mounted DMG, the Trash).
+    others=""
+    while IFS= read -r copy; do
+        [ -n "$copy" ] && [ -e "$copy" ] || continue
+        [ "$copy" = /Applications/Falario.app ] && continue
+        others="$others    $copy"$'\n'
+    done < <(mdfind "kMDItemCFBundleIdentifier == 'net.senncloud.Falario'" 2>/dev/null || true)
+    if [ -n "$others" ]; then
+        echo "Other copies of Falario on this Mac; remove them so only /Applications/Falario.app is left:"
+        printf '%s' "$others"
+    fi
+
     open /Applications/Falario.app
     echo "Installed $(git rev-parse --short HEAD) from $branch."
 }
