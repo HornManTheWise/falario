@@ -40,23 +40,25 @@ main() {
     rm -rf /Applications/Falario.app
     cp -R "$app" /Applications/
 
-    # One Falario per Mac: drop the build products, so Spotlight, Open With
-    # and the media keys only know /Applications/Falario.app. The next
-    # build recreates them from the intermediates.
+    # One Falario per Mac: drop the build products (ours and those of Xcode
+    # builds in DerivedData), so Spotlight, Open With and the media keys only
+    # know /Applications/Falario.app. The next build recreates them.
     lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-    for built in build/Build/Products/*/Falario.app; do
+    for built in build/Build/Products/*/Falario.app \
+        "$HOME"/Library/Developer/Xcode/DerivedData/Falario-*/Build/Products/*/Falario.app; do
         [ -d "$built" ] || continue
         "$lsregister" -u "$built" >/dev/null 2>&1 || true
         rm -rf "$built"
     done
 
-    # Point out other copies (old downloads, a mounted DMG, the Trash).
+    # Point out other copies (old downloads, a mounted DMG, the Trash, an
+    # app from before the rename to Falario).
     others=""
     while IFS= read -r copy; do
         [ -n "$copy" ] && [ -e "$copy" ] || continue
         [ "$copy" = /Applications/Falario.app ] && continue
         others="$others    $copy"$'\n'
-    done < <(mdfind "kMDItemCFBundleIdentifier == 'net.senncloud.Falario'" 2>/dev/null || true)
+    done < <(mdfind "kMDItemCFBundleIdentifier == 'net.senncloud.Falario' || kMDItemFSName == 'PDF Read Aloud*.app'" 2>/dev/null || true)
     if [ -n "$others" ]; then
         echo "Other copies of Falario on this Mac; remove them so only /Applications/Falario.app is left:"
         printf '%s' "$others"
