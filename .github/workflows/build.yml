@@ -95,6 +95,6 @@ jobs:
           body: |
             Preview build of Falario ${{ steps.release.outputs.tag }}, not yet signed by Apple.
 
-            Install: open the DMG, drag Falario to Applications. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
+            Install: quit Falario, open the DMG, drag Falario to Applications and choose Replace, so only the new version is left; then eject the disk image and delete the DMG. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
 
             What's new: see [ROADMAP.md](https://github.com/${{ github.repository }}/blob/${{ steps.release.outputs.tag }}/ROADMAP.md).

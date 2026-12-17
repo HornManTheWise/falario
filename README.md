@@ -37,7 +37,7 @@ open build/Build/Products/Debug/Falario.app
 
 The Xcode project is generated from `project.yml` and not committed. The first build downloads the sherpa-onnx package (ONNX Runtime) used for the Kokoro voice.
 
-To update an installed copy, `scripts/update.sh` pulls the latest version, builds it and replaces `/Applications/Falario.app`.
+If Falario is already installed, use `scripts/update.sh` instead: it pulls the latest version, builds it and replaces `/Applications/Falario.app`. It then deletes the build copy and lists any other copy of Falario it finds, so you can remove it and keep exactly one, the latest.
 
 ## Roadmap
 

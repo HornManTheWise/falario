@@ -99,7 +99,7 @@ Help → **Report a Problem…** opens a form: describe what happened, choose wh
 
 ## Updates
 
-Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; drag Falario to Applications to install it. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
+Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; quit Falario, drag it to Applications and choose **Replace** (not Keep Both), so only the new version is left. Then eject the disk image and delete the DMG. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
 
 ## Privacy
 
