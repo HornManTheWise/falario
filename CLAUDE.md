@@ -22,6 +22,8 @@ Last verified 2026-10-03 with Xcode 27.0 and XcodeGen 2.45.4. Target macOS 13+, 
 
 **CI:** `.github/workflows/build.yml` builds on every pull request and push to `main` (macOS runner, newest Xcode, ad-hoc signed Release) and releases automatically: when `main` carries a version (`project.yml`) without a `v<version>` tag, the workflow creates the tag and a GitHub prerelease with an unsigned DMG (a manually pushed `v*` tag works too). So a release is: bump the version in `project.yml` and `Falario-Info.plist`, tick off `ROADMAP.md`, update README/user guide, merge. The build check is the only compile check cloud changes get before the Mac: look at it on every pull request. Cloud sessions cannot push tags themselves.
 
+**Permissions:** `.claude/settings.json` pre-approves web search and fetch, workflows, Senn-Nexus reading and writing (not deleting or moving), scheduled-task and PR-watch tools, so cloud sessions on this repo ask less. Everything else follows the session's permission mode; environment changes, credentials and computer access always ask.
+
 **Cloud sessions run on Linux: no Xcode and no macOS SDK, so the app cannot be built or run there.** Keep cloud changes small and focused, check AppKit/PDFKit/AVFoundation API usage carefully, and say clearly that a change is unbuilt. The user pulls, builds and tests on the Mac.
 
 ## Layout
