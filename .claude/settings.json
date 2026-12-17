@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "Workflow",
+      "mcp__Senn-Nexus__nexus_start",
+      "mcp__Senn-Nexus__nexus_read",
+      "mcp__Senn-Nexus__nexus_search",
+      "mcp__Senn-Nexus__nexus_list",
+      "mcp__Senn-Nexus__nexus_history",
+      "mcp__Senn-Nexus__nexus_edit",
+      "mcp__Senn-Nexus__nexus_write",
+      "mcp__Senn-Nexus__report_problem",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__list_triggers",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__send_later",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__subscribe_pr_activity",
+      "mcp__claude-code-remote__unsubscribe_pr_activity"
+    ]
+  }
+}
