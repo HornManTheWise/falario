@@ -35,14 +35,23 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 ## 0.4 – Voices for every language and Mac
 
-- [ ] Piper voices (German and more) via sherpa-onnx
-- [ ] Device evaluation: chip, RAM and a short benchmark recommend the best voice per language
-- [ ] Model management: overview, sizes, removal
+Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).
+
+- [ ] Device benchmark first: chip, RAM and real-time factor per voice on Apple Silicon and Intel; recommend the best voice per language
+- [ ] Text normaliser for German and English: numbers, units, abbreviations (Verbalis, MIT)
+- [ ] German neural voices, compared by ear: Kitten TTS 2 Mini (Lena, Greta, Jonas, Felix; Apache-2.0) and Pocket TTS German (CC BY 4.0); Piper Thorsten (CC0) as fallback
+- [ ] English: compare Phonon 31m (Apache-2.0) with Kokoro; via audio.cpp, since its Swift package needs macOS 15
+- [ ] Keep Kokoro for English, French, Italian, Spanish and Portuguese
+- [ ] Phonemise Kokoro's non-English text in Falario with eSpeak NG, so sherpa-onnx can move past 1.13.8 (2.x dropped eSpeak NG)
+- [ ] ONNX Runtime: stay on 1.28 or switch telemetry off (on by default on macOS from 1.29)
+- [ ] Credits in the app for CC BY models and voices
+- [ ] Model management: overview, sizes, removal; download from Falario's own release assets where the licence allows
 
 ## 0.5 – More
 
 - [ ] Export a chapter as audio (M4A)
-- [ ] Chatterbox (MLX, Apple Silicon) as the top voice tier
+
+Dropped: Chatterbox as a top voice tier (retired upstream in August 2026; larger open models were too slow on an M1 or not openly licensed in December 2026).
 
 ## 0.9 – Ready to publish
 
