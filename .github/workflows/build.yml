@@ -39,12 +39,26 @@ jobs:
 
       - name: Build
         # Ad-hoc signed: runs on any Mac after "Open Anyway"; real signing
-        # and notarisation come with 1.0.
+        # and notarisation come with 1.0. Universal (Apple Silicon and
+        # Intel): without ONLY_ACTIVE_ARCH=NO the runner builds arm64 only.
         run: |
           xcodebuild -project Falario.xcodeproj -scheme Falario \
             -configuration Release -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=NO ARCHS="arm64 x86_64" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             build
+
+      - name: Check architectures
+        run: |
+          BIN=build/Build/Products/Release/Falario.app/Contents/MacOS/Falario
+          ARCHS_FOUND=$(lipo -archs "$BIN")
+          echo "Falario binary architectures: $ARCHS_FOUND"
+          for arch in arm64 x86_64; do
+            if ! grep -qw "$arch" <<< "$ARCHS_FOUND"; then
+              echo "::error::$arch is missing from the Falario binary"
+              exit 1
+            fi
+          done
 
       - name: Package DMG
         run: |
