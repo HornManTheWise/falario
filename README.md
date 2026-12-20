@@ -6,7 +6,7 @@
 
 Falario is a macOS app that reads PDFs aloud – and understands them. It follows the structure of a document the way a person would: figures are shown instead of read, chapters get a pause, a page break does not interrupt a sentence. Made for study scripts, textbooks and papers.
 
-**Status:** version 0.3, in development. Preview builds are on the [Releases](https://github.com/HornManTheWise/falario/releases) page; they are not yet signed by Apple, so macOS asks once: System Settings → Privacy & Security → "Open Anyway". Or build it yourself (see below).
+**Status:** version 0.3.1, in development. Preview builds are on the [Releases](https://github.com/HornManTheWise/falario/releases) page; they are not yet signed by Apple, so macOS asks once: System Settings → Privacy & Security → "Open Anyway". Or build it yourself (see below).
 
 ## Features
 
@@ -22,7 +22,7 @@ See the [user guide](docs/USER_GUIDE.md) for all functions, settings and shortcu
 
 ## Requirements
 
-- macOS 13 or later, Intel or Apple Silicon
+- macOS 13 or later, Apple Silicon or Intel (the preview DMG is universal from 0.3.1; the Kokoro voice is noticeably slower on Intel Macs)
 - To build: Xcode (tested with 27.0) and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 
 ## Building
