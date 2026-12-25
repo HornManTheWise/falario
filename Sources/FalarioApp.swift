@@ -13,6 +13,9 @@ struct FalarioApp: App {
                 Button("Keyboard Shortcuts") {
                     NotificationCenter.default.post(name: .showShortcuts, object: nil)
                 }
+                Button("Voice Benchmark…") {
+                    NotificationCenter.default.post(name: .showVoiceBenchmark, object: nil)
+                }
                 Button("Report a Problem…") {
                     NotificationCenter.default.post(name: .reportProblem, object: nil)
                 }

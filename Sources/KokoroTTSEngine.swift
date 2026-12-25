@@ -80,6 +80,15 @@ final class KokoroTTSEngine: TTSEngine {
         return lead + inner + trail
     }
 
+    private static func generationConfig(voice: String, language: String,
+                                         speed: Double) -> SherpaOnnxGenerationConfigSwift {
+        var config = SherpaOnnxGenerationConfigSwift(silenceScale: 0.2, speed: Float(speed),
+                                                     sid: KokoroVoice.speakerID(for: voice))
+        let lang = espeakVoices[String(language.prefix(2))] ?? ""
+        if !lang.isEmpty { config.extra["lang"] = lang }
+        return config
+    }
+
     private func requestKey(_ text: String, _ speed: Double) -> String {
         "\(voice)|\(language)|\(speed)|\(text)"
     }
@@ -91,14 +100,11 @@ final class KokoroTTSEngine: TTSEngine {
     private func audioTask(for text: String, speed: Double) -> Task<[Float], Never> {
         let key = requestKey(text, speed)
         if let existing = prepared[key] { return existing }
-        let sid = KokoroVoice.speakerID(for: voice)
-        let lang = Self.espeakVoices[String(language.prefix(2))] ?? ""
+        let config = Self.generationConfig(voice: voice, language: language, speed: speed)
         let task = Task { [queue] () -> [Float] in
             guard let box = await self.loadedEngine() else { return [] }
             return await withCheckedContinuation { (continuation: CheckedContinuation<[Float], Never>) in
                 queue.async {
-                    var config = SherpaOnnxGenerationConfigSwift(silenceScale: 0.2, speed: Float(speed), sid: sid)
-                    if !lang.isEmpty { config.extra["lang"] = lang }
                     let audio = box.tts.generateWithConfig(text: text, config: config, callback: nil, arg: nil)
                     continuation.resume(returning: audio.samples)
                 }
@@ -108,6 +114,9 @@ final class KokoroTTSEngine: TTSEngine {
         return task
     }
 
+    // One core stays free for the app itself.
+    static var threadCount: Int { max(1, min(4, ProcessInfo.processInfo.activeProcessorCount - 1)) }
+
     // Loads the model once (takes a moment); nil when it is missing or broken.
     private func loadedEngine() async -> SherpaBox? {
         if let engine { return engine }
@@ -116,10 +125,11 @@ final class KokoroTTSEngine: TTSEngine {
         let paths = (model: model.modelFile.path, voices: model.voicesFile.path,
                      tokens: model.tokensFile.path, data: model.dataDirectory.path,
                      lexicon: model.lexiconFile.path)
-        let threads = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount - 1))
+        let threads = Self.threadCount
         let task = Task { [queue] () -> SherpaBox? in
             await withCheckedContinuation { (continuation: CheckedContinuation<SherpaBox?, Never>) in
                 queue.async {
+                    let start = DispatchTime.now().uptimeNanoseconds
                     let kokoro = sherpaOnnxOfflineTtsKokoroModelConfig(
                         model: paths.model, voices: paths.voices, tokens: paths.tokens,
                         dataDir: paths.data, lexicon: paths.lexicon
@@ -128,7 +138,8 @@ final class KokoroTTSEngine: TTSEngine {
                         model: sherpaOnnxOfflineTtsModelConfig(kokoro: kokoro, numThreads: threads, debug: 0)
                     )
                     let tts = SherpaOnnxOfflineTtsWrapper(config: &config)
-                    continuation.resume(returning: tts.tts == nil ? nil : SherpaBox(tts: tts))
+                    let seconds = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000
+                    continuation.resume(returning: tts.tts == nil ? nil : SherpaBox(tts: tts, loadSeconds: seconds))
                 }
             }
         }
@@ -137,6 +148,35 @@ final class KokoroTTSEngine: TTSEngine {
         loading = nil
         engine = box
         return box
+    }
+
+    // MARK: Benchmark
+
+    // Loads the model afresh and returns how long that took; nil when it is
+    // missing or broken.
+    func measureLoad() async -> Double? {
+        unload()
+        return await loadedEngine()?.loadSeconds
+    }
+
+    // Generates audio without playing it. Kokoro delivers a phrase as a whole,
+    // so its first audio is there when all of it is.
+    func measure(text: String, voice: String, language: String) async -> RenderTiming? {
+        guard let box = await loadedEngine() else { return nil }
+        let config = Self.generationConfig(voice: voice, language: language, speed: 1)
+        return await withCheckedContinuation { (continuation: CheckedContinuation<RenderTiming?, Never>) in
+            queue.async {
+                let start = DispatchTime.now().uptimeNanoseconds
+                let audio = box.tts.generateWithConfig(text: text, config: config, callback: nil, arg: nil)
+                let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000
+                guard audio.audio != nil, audio.n > 0, audio.sampleRate > 0 else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let seconds = Double(audio.n) / Double(audio.sampleRate)
+                continuation.resume(returning: RenderTiming(firstAudio: elapsed, elapsed: elapsed, audio: seconds))
+            }
+        }
     }
 
     // Frees the model, e.g. before it is deleted.
@@ -153,7 +193,11 @@ enum KokoroError: Error {
 // The sherpa-onnx engine is only used on the serial generation queue.
 private final class SherpaBox: @unchecked Sendable {
     let tts: SherpaOnnxOfflineTtsWrapper
-    init(tts: SherpaOnnxOfflineTtsWrapper) { self.tts = tts }
+    let loadSeconds: Double
+    init(tts: SherpaOnnxOfflineTtsWrapper, loadSeconds: Double) {
+        self.tts = tts
+        self.loadSeconds = loadSeconds
+    }
 }
 
 // MARK: - Playback

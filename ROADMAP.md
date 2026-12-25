@@ -47,7 +47,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).
 
-- [ ] Device benchmark first: chip, RAM and real-time factor per voice on Apple Silicon and Intel; recommend the best voice per language
+- [x] Device benchmark first (Help > Voice Benchmark…): chip, RAM and real-time factor per voice on Apple Silicon and Intel; recommends the best voice per language
 - [ ] Text normaliser for German and English: numbers, units, abbreviations (Verbalis, MIT)
 - [ ] German neural voices, compared by ear: Kitten TTS 2 Mini (Lena, Greta, Jonas, Felix; Apache-2.0) and Pocket TTS German (CC BY 4.0); Piper Thorsten (CC0) as fallback
 - [ ] English: compare Phonon 31m (Apache-2.0) with Kokoro; via audio.cpp, since its Swift package needs macOS 15
