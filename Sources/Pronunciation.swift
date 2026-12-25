@@ -96,7 +96,21 @@ enum Pronunciation {
         ("ms", ["milliseconds", "Millisekunden", "millisecondes", "millisecondi", "milisegundos", "milissegundos"]),
         ("km/h", ["kilometres per hour", "Kilometer pro Stunde", "kilomètres par heure", "chilometri orari", "kilómetros por hora", "quilómetros por hora"]),
         ("m/s", ["metres per second", "Meter pro Sekunde", "mètres par seconde", "metri al secondo", "metros por segundo", "metros por segundo"]),
+        ("Hz", ["hertz", "Hertz", "hertz", "hertz", "hercios", "hertz"]),
+        ("Pa", ["pascals", "Pascal", "pascals", "pascal", "pascales", "pascais"]),
+        ("N/m", ["newtons per metre", "Newton pro Meter", "newtons par mètre", "newton al metro", "newtons por metro", "newtons por metro"]),
+        ("N/mm", ["newtons per millimetre", "Newton pro Millimeter", "newtons par millimètre", "newton al millimetro", "newtons por milímetro", "newtons por milímetro"]),
+        ("kN/m", ["kilonewtons per metre", "Kilonewton pro Meter", "kilonewtons par mètre", "kilonewton al metro", "kilonewtons por metro", "quilonewtons por metro"]),
+        ("N/m²", ["newtons per square metre", "Newton pro Quadratmeter", "newtons par mètre carré", "newton al metro quadrato", "newtons por metro cuadrado", "newtons por metro quadrado"]),
+        ("kN/m²", ["kilonewtons per square metre", "Kilonewton pro Quadratmeter", "kilonewtons par mètre carré", "kilonewton al metro quadrato", "kilonewtons por metro cuadrado", "quilonewtons por metro quadrado"]),
+        ("N/mm²", ["newtons per square millimetre", "Newton pro Quadratmillimeter", "newtons par millimètre carré", "newton al millimetro quadrato", "newtons por milímetro cuadrado", "newtons por milímetro quadrado"]),
+        ("kg/m³", ["kilograms per cubic metre", "Kilogramm pro Kubikmeter", "kilogrammes par mètre cube", "chilogrammi al metro cubo", "kilogramos por metro cúbico", "quilogramas por metro cúbico"]),
+        ("g/cm³", ["grams per cubic centimetre", "Gramm pro Kubikzentimeter", "grammes par centimètre cube", "grammi al centimetro cubo", "gramos por centímetro cúbico", "gramas por centímetro cúbico"]),
+        ("m/s²", ["metres per second squared", "Meter pro Quadratsekunde", "mètres par seconde carrée", "metri al secondo quadrato", "metros por segundo al cuadrado", "metros por segundo ao quadrado"]),
+        ("rad/s", ["radians per second", "Radiant pro Sekunde", "radians par seconde", "radianti al secondo", "radianes por segundo", "radianos por segundo"]),
+        ("ppm", ["parts per million", "Teile pro Million", "parties par million", "parti per milione", "partes por millón", "partes por milhão"]),
         ("°C", ["degrees Celsius", "Grad Celsius", "degrés Celsius", "gradi Celsius", "grados Celsius", "graus Celsius"]),
+        ("°F", ["degrees Fahrenheit", "Grad Fahrenheit", "degrés Fahrenheit", "gradi Fahrenheit", "grados Fahrenheit", "graus Fahrenheit"]),
     ]
 
     // Abbreviations per language. Nothing ambiguous: "min." may be minutes
@@ -105,7 +119,7 @@ enum Pronunciation {
         "en": [
             "e.g.": "for example", "i.e.": "that is", "cf.": "compare", "vs.": "versus",
             "approx.": "approximately", "resp.": "respectively", "w.r.t.": "with respect to",
-            "incl.": "including", "ca.": "circa",
+            "incl.": "including", "ca.": "circa", "pp.": "pages", "viz.": "namely", "a.k.a.": "also known as",
             "Fig.": "Figure", "Figs.": "Figures", "Eq.": "Equation", "Eqs.": "Equations",
             "Tab.": "Table", "Sec.": "Section", "Ch.": "Chapter",
             "wt.%": "weight percent", "at.%": "atomic percent", "vol.%": "volume percent",
@@ -116,25 +130,49 @@ enum Pronunciation {
             "u.a.": "unter anderem", "usw.": "und so weiter", "evtl.": "eventuell", "ggf.": "gegebenenfalls",
             "inkl.": "inklusive", "bspw.": "beispielsweise", "sog.": "sogenannt", "Nr.": "Nummer",
             "Abb.": "Abbildung", "Gl.": "Gleichung", "Tab.": "Tabelle", "Kap.": "Kapitel",
+            "Mio.": "Millionen", "Mrd.": "Milliarden", "Tsd.": "Tausend",
+            "i. d. R.": "in der Regel", "i.d.R.": "in der Regel", "u. U.": "unter Umständen", "u.U.": "unter Umständen",
+            "v. a.": "vor allem", "v.a.": "vor allem", "z. T.": "zum Teil", "z.T.": "zum Teil",
+            "s. o.": "siehe oben", "s.o.": "siehe oben", "s. u.": "siehe unten", "s.u.": "siehe unten",
+            "o. Ä.": "oder Ähnliches", "o.Ä.": "oder Ähnliches", "u. Ä.": "und Ähnliches", "u.Ä.": "und Ähnliches",
+            "m. E.": "meines Erachtens", "m.E.": "meines Erachtens",
+            // Contain "v. a." or "s. u." but mean something else.
+            "u. v. a.": "und viele andere", "u.v.a.": "und viele andere", "u. v. m.": "und vieles mehr",
+            "u.v.m.": "und vieles mehr", "s. u. a.": "siehe unter anderem", "s.u.a.": "siehe unter anderem",
+            "v. Chr.": "vor Christus", "n. Chr.": "nach Christus", "Jh.": "Jahrhundert",
+            "bzgl.": "bezüglich", "insb.": "insbesondere", "allg.": "allgemein", "zzgl.": "zuzüglich",
+            "Std.": "Stunden", "Std.-Abw.": "Standardabweichung",
+            // "Sek. I" and "Sek. II" are Swiss and German school levels.
+            "Sek.": "Sekunden", "Sek. I": "Sekundarstufe eins", "Sek. II": "Sekundarstufe zwei",
+            "Hrsg.": "Herausgeber", "Aufl.": "Auflage", "Bd.": "Band", "Bsp.": "Beispiel",
+            "Abs.": "Absatz", "Ziff.": "Ziffer",
+            // At the start of a sentence. Listed one by one: "M. E." or
+            // "S. u." could be initials.
+            "Z. B.": "Zum Beispiel", "Z.B.": "Zum Beispiel", "I. d. R.": "In der Regel", "I.d.R.": "In der Regel",
+            "Vgl.": "Vergleiche", "Bzgl.": "Bezüglich", "Insb.": "Insbesondere",
+            "Evtl.": "Eventuell", "Ggf.": "Gegebenenfalls",
             "Gew.-%": "Gewichtsprozent", "At.-%": "Atomprozent", "Vol.-%": "Volumenprozent",
         ],
         "fr": [
             "p. ex.": "par exemple", "p.ex.": "par exemple", "c.-à-d.": "c'est-à-dire", "cf.": "confer",
             "env.": "environ", "n°": "numéro", "N°": "numéro",
-            "Fig.": "Figure", "Éq.": "Équation", "Tab.": "Tableau", "chap.": "chapitre",
+            "Fig.": "Figure", "Éq.": "Équation", "Tab.": "Tableau", "chap.": "chapitre", "vol.": "volume",
         ],
         "it": [
             "ad es.": "ad esempio", "cfr.": "confronta", "ca.": "circa",
             "Fig.": "Figura", "Eq.": "Equazione", "Tab.": "Tabella", "cap.": "capitolo",
+            "ecc.": "eccetera", "pag.": "pagina", "vol.": "volume",
         ],
         "es": [
             "p. ej.": "por ejemplo", "p.ej.": "por ejemplo", "aprox.": "aproximadamente", "n.º": "número",
             "Fig.": "Figura", "Ec.": "Ecuación", "Tab.": "Tabla", "cap.": "capítulo",
+            "pág.": "página", "págs.": "páginas", "núm.": "número", "vol.": "volumen",
         ],
         "pt": [
             "p. ex.": "por exemplo", "p.ex.": "por exemplo", "i.e.": "isto é", "cf.": "confira",
             "aprox.": "aproximadamente", "n.º": "número",
             "Fig.": "Figura", "Eq.": "Equação", "Tab.": "Tabela", "cap.": "capítulo",
+            "pág.": "página", "págs.": "páginas", "núm.": "número", "séc.": "século", "vol.": "volume",
         ],
     ]
 
@@ -152,6 +190,12 @@ enum Pronunciation {
         for (symbol, names) in units {
             for (code, name) in zip(languages, names) {
                 tables[code, default: [:]][symbol] = name
+                // Many PDFs lose the superscript: "N/mm2". Not for "m2" and
+                // "m3", which may be variables.
+                if symbol.count > 2, symbol.hasSuffix("²") || symbol.hasSuffix("³") {
+                    let plain = String(symbol.dropLast()) + (symbol.hasSuffix("²") ? "2" : "3")
+                    tables[code, default: [:]][plain] = name
+                }
             }
         }
         return tables

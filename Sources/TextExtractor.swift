@@ -870,6 +870,14 @@ enum TextExtractor {
         while start > 0 && chars[start - 1].isLetter { start -= 1 }
         let word = String(chars[start..<i])
         if isKnownAbbreviation(word) || isInCompoundAbbreviation(chars, at: i) { return false }
+        // An ordinal before "Jh." or "Aufl." ("im 19. Jh.", "3. Aufl.").
+        if word.isEmpty && prevDigit {
+            let next = String(chars[(i + 1)...].drop(while: { $0.isWhitespace }).prefix(5))
+            if next.hasPrefix("Jh.") || next.hasPrefix("Aufl.") { return false }
+        }
+        // Italian "ecc." often ends a sentence; a capital letter tells.
+        if word == "ecc", let next = chars[(i + 1)...].first(where: { !$0.isWhitespace }),
+           !next.isUppercase { return false }
         // Spanish "Ec. 3" is an equation, but a modulus "Ec" (or the "EC")
         // may end a sentence: what follows decides.
         if word == "Ec", let next = chars[(i + 1)...].first(where: { !$0.isWhitespace }),
@@ -914,7 +922,14 @@ enum TextExtractor {
             "usw", "ua", "uzw", "evtl", "zb", "dh", "sog", "abb", "gl", "kap",
             "env", "cfr", "aprox", "cap", "éq",
         ]
-        return list.contains(lower)
+        // Only in this spelling: ABS, PP, STD, BD and HRSG are ordinary
+        // acronyms that may end a sentence.
+        let exact: Set<String> = [
+            "Mio", "Mrd", "Tsd", "Jh", "bzgl", "Bzgl", "insb", "Insb", "allg", "zzgl", "Std", "Sek",
+            "Hrsg", "Aufl", "Bd", "Bsp", "Abs", "Ziff",
+            "pp", "viz", "pag", "pág", "págs", "núm", "séc",
+        ]
+        return list.contains(lower) || exact.contains(word)
     }
 
     // Build speech segments for a phrase, splitting at italic boundaries.

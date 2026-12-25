@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.3.2. Falario is in development; things may still change.
+Version 0.3.3. Falario is in development; things may still change.
 
 Falario needs macOS 13 or later and runs on Apple Silicon and Intel Macs. On Intel Macs the Kokoro voice is noticeably slower, so the first sentence can take a moment; the macOS voices run well on every Mac.
 
@@ -69,7 +69,7 @@ Falario does not read the text inside figures, tables and display formulas. Inst
 - **Text in brackets** (round or square) is read as an aside: a short pause before and after, and with macOS voices a slightly lower, quicker voice; Kokoro sets it off like commas.
 - **Italic** words are read with a slightly raised voice (macOS voices).
 - **Drop caps** (a large first letter set beside the paragraph) are read with their word, not as a letter of their own.
-- **Units and abbreviations** such as kN, MPa, mm, e.g. or Fig. are said in full in the document's language. Turn this off in the settings if you prefer the short forms.
+- **Units and abbreviations** such as kN, N/mm², kg/m³, e.g., Fig. or the German "Mio." and "i. d. R." are said in full in the document's language. Turn this off in the settings if you prefer the short forms.
 - **Footnotes** are read after the paragraph that refers to them, with a short pause before and after; the footnote numbers in the text are not spoken. Choose **Skip** in the settings to leave footnotes out. Falario recognises a footnote by its marker in the text and the matching small-type line at the bottom of the page.
 - **Pronunciation:** settings → **Pronunciation…** lets you say how a word is spoken, e.g. an acronym or a name. Matching is exact (upper and lower case count); your entries take precedence over the built-in list, and the highlight still shows the document's text.
 
