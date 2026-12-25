@@ -138,6 +138,15 @@ enum Pronunciation {
         ],
     ]
 
+    // Abbreviations with a full stop or a space inside ("wt.%", "p. ex.",
+    // "ad es."), in lower case. The sentence splitter keeps them whole.
+    static let compoundAbbreviations: [[Character]] = {
+        let words = Set(abbreviations.values.flatMap { $0.keys }.map { $0.lowercased() })
+        return words
+            .filter { word in word.dropLast().contains { $0 == "." || $0 == " " } }
+            .map { Array($0) }
+    }()
+
     private static let tables: [String: [String: String]] = {
         var tables = abbreviations
         for (symbol, names) in units {

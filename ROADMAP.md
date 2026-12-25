@@ -37,6 +37,12 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 - [x] Universal build: the preview DMG runs on Apple Silicon and Intel Macs (the build check verifies both architectures)
 
+## 0.3.2 – Reading fixes (done)
+
+- [x] Abbreviations such as wt.%, Gew.-%, p. ex., c.-à-d., ad es. or n.º stay in one phrase and get their spoken form
+- [x] Captions in French, Italian, Spanish and Portuguese (Tableau, Figura, Tabella, Tabla, Tabela) are not read, and their figures are shown when the text mentions them
+- [x] A figure mentioned in a sentence that runs across a page break is shown
+
 ## 0.4 – Voices for every language and Mac
 
 Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).
