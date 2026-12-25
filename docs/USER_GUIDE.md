@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.3.1. Falario is in development; things may still change.
+Version 0.3.2. Falario is in development; things may still change.
 
 Falario needs macOS 13 or later and runs on Apple Silicon and Intel Macs. On Intel Macs the Kokoro voice is noticeably slower, so the first sentence can take a moment; the macOS voices run well on every Mac.
 
