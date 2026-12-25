@@ -685,7 +685,6 @@ final class PDFViewModel: ObservableObject {
                     // Skip phrases that end before the user's click offset
                     if offset + length <= skipBelow { continue }
 
-                    if hasFigures { noteFigureMentions(in: phrase.phrase) }
                     var highlight = phraseSelection(chunk, offset: offset, length: length)
                     var segments = TextExtractor.segments(
                         chunkText: chunk.text,
@@ -705,6 +704,9 @@ final class PDFViewModel: ObservableObject {
                         }
                         spokenAhead = 1
                     }
+                    // After joining, so a reference in the continuation counts,
+                    // also one split by the page break ("see Figure" / "4").
+                    if hasFigures { noteFigureMentions(in: segments.map(\.text).joined()) }
                     segments = speech(segments)
                     readingHighlight = highlight
                     let nextFirst = nextChunk.flatMap { speakablePhrases(of: $0).first }

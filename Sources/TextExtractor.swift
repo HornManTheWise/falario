@@ -442,10 +442,14 @@ enum TextExtractor {
         return (markers, notes)
     }
 
+    // How captions of figures and tables begin (en, de, fr, it, es, pt).
+    // Case-sensitive: in running text the words are often in lower case.
+    private static let captionWords = #"Figure|Fig\.|FIGURE|FIG\.|Abbildung|Abb\.|ABBILDUNG|Figura|FIGURA|Table|Tab\.|TABLE|TAB\.|Tabelle|TABELLE|Tableau|TABLEAU|Tabella|TABELLA|Tabla|TABLA|Tabela|TABELA"#
+
     // "figure 4" for a caption "Figure 4: …" or "Abb. 4 …", "table 2.1" for
     // a table; nil when the line is not a caption.
     static func captionLabel(_ text: String) -> String? {
-        let pattern = #"^(Figure|Fig\.|FIGURE|FIG\.|Abbildung|Abb\.|ABBILDUNG|Figura|Table|Tab\.|TABLE|Tabelle|TABELLE|Tabella|Tableau|Tabela)\s+\d+(?:[-–.]\d+)*[a-z]?"#
+        let pattern = "^(" + captionWords + #")\s+\d+(?:[-–.]\d+)*[a-z]?"#
         guard let match = text.range(of: pattern, options: .regularExpression) else { return nil }
         return figureKey(text[match])
     }
@@ -453,7 +457,7 @@ enum TextExtractor {
     // Figures and tables the text refers to ("see Figure 4", "Abb. 2 zeigt"),
     // as caption labels.
     static func figureMentions(in text: String) -> [String] {
-        let pattern = #"\b(Figures?|Figs?\.|Abbildung(?:en)?|Abb\.|Figur[ae]s?|Tables?|Tab\.|Tabellen?|Tabell[ae]|Tableaux?|Tabelas?)\s+\d+(?:[-–.]\d+)*[a-z]?"#
+        let pattern = #"\b(Figures?|Figs?\.|Abbildung(?:en)?|Abb\.|Figur[ae]s?|Tables?|Tab\.|Tabellen?|Tabell[ae]|Tableaux?|Tablas?|Tabelas?)\s+\d+(?:[-–.]\d+)*[a-z]?"#
         var keys: [String] = []
         var search = text.startIndex..<text.endIndex
         while let match = text.range(of: pattern, options: [.regularExpression, .caseInsensitive], range: search) {
@@ -713,10 +717,12 @@ enum TextExtractor {
     static func isCaption(_ line: String) -> Bool {
         // Figure/table number can contain hyphens or en-dashes ("1-13", "1–13a").
         // After the full number, require an unambiguous caption separator:
-        // a colon, a spaced dash, or whitespace + capital letter (description).
+        // a colon (French puts a space before it), a spaced dash, or
+        // whitespace + capital letter (description).
         // A bare "." after the number is NOT a caption separator, because inline
         // references like "Fig. 1–13a." end that way.
-        let captionPattern = #"^(Figure|Fig\.|FIGURE|FIG\.|Table|Tab\.|TABLE|Abbildung|Abb\.|ABBILDUNG|Tabelle|TABELLE|Listing|LISTING|Equation|Eq\.|EQUATION|Gleichung|Gl\.)\s+\d+([-–.]\d+)*[a-z]?(:|\s+[—–-]\s+|\s+[A-ZÄÖÜ])"#
+        let captionPattern = "^(" + captionWords
+            + #"|Listing|LISTING|Equation|Eq\.|EQUATION|Gleichung|Gl\.)\s+\d+([-–.]\d+)*[a-z]?(\s*:|\s+[—–-]\s+|\s+\p{Lu})"#
         return line.range(of: captionPattern, options: .regularExpression) != nil
     }
 
@@ -854,12 +860,14 @@ enum TextExtractor {
     }
 
     // Whether the full stop at `i` ends a sentence: not inside a number
-    // (3.14), not after a known abbreviation (Fig.) and not in a dotted
-    // abbreviation of single letters ("i.e.", "e.g.", "z. B.", "U.S.").
+    // (3.14), not after a known abbreviation (Fig.), not in a built-in one
+    // with a spoken form ("p. ex.", "wt.%") and not in a dotted abbreviation
+    // of single letters ("i.e.", "e.g.", "z. B.", "U.S.").
     static func periodEndsSentence(_ chars: [Character], at i: Int) -> Bool {
         let prevDigit = i > 0 && chars[i - 1].isNumber
         let nextDigit = i + 1 < chars.count && chars[i + 1].isNumber
         if prevDigit && nextDigit { return false }
+        if isInBuiltInAbbreviation(chars, at: i) { return false }
         var start = i
         while start > 0 && chars[start - 1].isLetter { start -= 1 }
         let word = String(chars[start..<i])
@@ -874,6 +882,27 @@ enum TextExtractor {
         if after < chars.count && chars[after] == " " { after += 1 }
         if after + 1 < chars.count && chars[after].isLetter && chars[after + 1] == "." { return false }
         return true
+    }
+
+    // Whether the full stop at `i` belongs to an abbreviation of the
+    // pronunciation tables. The whole abbreviation has to match, upper and
+    // lower case included, because its parts ("at", "ex", "es") are also
+    // ordinary words. A space also matches a line break.
+    private static func isInBuiltInAbbreviation(_ chars: [Character], at i: Int) -> Bool {
+        Pronunciation.dottedAbbreviations.contains { abbreviation in
+            abbreviation.indices.contains { stop in
+                guard abbreviation[stop] == "." else { return false }
+                let start = i - stop
+                let end = start + abbreviation.count
+                guard start >= 0, end <= chars.count,
+                      start == 0 || !chars[start - 1].isLetter,
+                      end == chars.count || !(chars[end].isLetter || chars[end].isNumber) else { return false }
+                return abbreviation.indices.allSatisfy { k in
+                    let c = chars[start + k]
+                    return c == abbreviation[k] || (abbreviation[k] == " " && c.isWhitespace)
+                }
+            }
+        }
     }
 
     static func isKnownAbbreviation(_ word: String) -> Bool {

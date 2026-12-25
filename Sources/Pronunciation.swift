@@ -138,6 +138,11 @@ enum Pronunciation {
         ],
     ]
 
+    // Built-in abbreviations with a full stop, of all languages. Their full
+    // stops do not end a sentence (`TextExtractor.periodEndsSentence`).
+    static let dottedAbbreviations: [[Character]] =
+        Set(abbreviations.values.flatMap(\.keys)).filter { $0.contains(".") }.map { Array($0) }
+
     private static let tables: [String: [String: String]] = {
         var tables = abbreviations
         for (symbol, names) in units {
