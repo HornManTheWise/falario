@@ -6,7 +6,7 @@
 
 Falario is a macOS app that reads PDFs aloud – and understands them. It follows the structure of a document the way a person would: figures are shown instead of read, chapters get a pause, a page break does not interrupt a sentence. Made for study scripts, textbooks and papers.
 
-**Status: public beta** (version 0.3.3). Falario works, but it is still in development: expect rough edges, and please [report them](#feedback).
+**Status: public beta** (version 0.3.4). Falario works, but it is still in development: expect rough edges, and please [report them](#feedback).
 
 ## Install (beta)
 

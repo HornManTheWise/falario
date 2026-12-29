@@ -50,6 +50,10 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Units: Hz, Pa, N/m, N/mm², kN/m², kg/m³, g/cm³, m/s², rad/s, ppm, °F and others; also without the superscript (N/mm2)
 - [x] Also released with 0.3.3: in-app updates, Help > Voice Benchmark…, a sample of the chosen voice in the settings, quitting when the last window is closed, donation links
 
+## 0.3.4 – Activity log (done)
+
+- [x] A local activity log without file names or document text, attached to problem reports; offer to report after an unexpected quit; macOS crash and hang reports; Copy Report and Help > Show Log in Finder
+
 ## 0.4 – Voices for every language and Mac
 
 Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).
