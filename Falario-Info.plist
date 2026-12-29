@@ -34,5 +34,13 @@
 	<string>13.0</string>
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>The app needs access to your documents to open PDF files.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/HornManTheWise/falario/appcast/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>W8pHjvwlMFFJ9/QAy4QupWO3js7qRV0hYZveGKN76jo=</string>
 </dict>
 </plist>

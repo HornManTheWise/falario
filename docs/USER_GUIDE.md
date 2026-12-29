@@ -103,8 +103,10 @@ Help → **Report a Problem…** opens a form: describe what happened and choose
 
 ## Updates
 
-Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; quit Falario, drag it to Applications and choose **Replace** (not Keep Both), so only the new version is left. Then eject the disk image and delete the DMG. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
+Falario checks once a day for a newer version and shows it in a window: **Install Update** downloads it, replaces Falario and restarts it. Help → **Check for Updates…** asks right away. To have updates installed without asking, tick **Install updates automatically** in the settings (or the box in the update window); they are then installed when you quit Falario. Every update is checked against a signature before it is installed. The first time, macOS may ask whether Falario may change apps; allow it.
+
+Installing by hand still works: quit Falario, drag the new version from the DMG to Applications and choose **Replace** (not Keep Both), eject the disk image and delete the DMG. The builds are not signed by Apple yet, so macOS blocks a version you downloaded yourself once: open System Settings → Privacy & Security and click **Open Anyway**.
 
 ## Privacy
 
-Falario works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box. The only network access is the optional download of the Kokoro voice model, the daily check for new releases (a request to GitHub that carries no personal data) and, if you report a problem, the GitHub page you submit yourself.
+Falario works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box. The only network access is the optional download of the Kokoro voice model, the daily check for updates and their download (requests to GitHub that carry no personal data) and, if you report a problem, the GitHub page you submit yourself.
