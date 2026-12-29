@@ -43,6 +43,13 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 - [x] Captions in French, Italian, Spanish and Portuguese (Tableau, Figura, Tabella, Tabla, Tabela) are not read, and their figures are shown when the text mentions them
 - [x] A figure mentioned in a sentence that runs across a page break is shown
 
+## 0.3.3 – Abbreviations, units and beta conveniences (done)
+
+- [x] German: Mio., Mrd., i. d. R., u. U., v. a., z. T., bzgl., insb., Std., Aufl., Jh. and others; also "Z. B.", "Vgl." and the like at the start of a sentence
+- [x] English pp., viz., a.k.a.; Italian ecc., pag.; Spanish and Portuguese pág., núm.; Portuguese séc.; vol. in all four Romance languages
+- [x] Units: Hz, Pa, N/m, N/mm², kN/m², kg/m³, g/cm³, m/s², rad/s, ppm, °F and others; also without the superscript (N/mm2)
+- [x] Also released with 0.3.3: in-app updates, Help > Voice Benchmark…, a sample of the chosen voice in the settings, quitting when the last window is closed, donation links
+
 ## 0.4 – Voices for every language and Mac
 
 Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).

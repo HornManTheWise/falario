@@ -6,7 +6,7 @@
 
 Falario is a macOS app that reads PDFs aloud – and understands them. It follows the structure of a document the way a person would: figures are shown instead of read, chapters get a pause, a page break does not interrupt a sentence. Made for study scripts, textbooks and papers.
 
-**Status: public beta** (version 0.3.2). Falario works, but it is still in development: expect rough edges, and please [report them](#feedback).
+**Status: public beta** (version 0.3.3). Falario works, but it is still in development: expect rough edges, and please [report them](#feedback).
 
 ## Install (beta)
 
@@ -22,7 +22,7 @@ Only do this for a DMG downloaded from the Releases page above. You can also bui
 - **Reads like a person:** headings, paragraphs and quotations get natural pauses, and asides in brackets are spoken as asides; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined; units and abbreviations (kN, e.g.) are said in full, and you can set how a word is pronounced; footnotes are read after their paragraph or skipped. Falario updates itself, at the press of a button or automatically.
 - **Figures, tables and formulas** are not read but shown in a floating card while their paragraph is read, without covering the line being read; a figure the text refers to ("see Figure 4") is shown too.
 - **Follow along:** the phrase being read is highlighted; zoom to text fills the window with the text column and follows the reading. Click anywhere to start reading there.
-- **Voices:** the macOS voices in every language, or **Kokoro**, a natural-sounding neural voice that runs entirely on your Mac (English, French, Italian, Spanish, Portuguese). A benchmark recommends the best voice per language for your Mac.
+- **Voices:** the macOS voices in every language, or **Kokoro**, a natural-sounding neural voice that runs entirely on your Mac (English, French, Italian, Spanish, Portuguese). Play a sample of a voice in the settings; a benchmark recommends the best voice per language for your Mac.
 - **Controls:** keyboard shortcuts, media keys, headphone buttons, Control Centre and the Touch Bar; sleep timer; resumes where you left off.
 - **Private:** works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box.
 - Interface in English, German, French, Italian and Portuguese.
