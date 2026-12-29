@@ -10,6 +10,9 @@ struct ContentView: View {
     // Figures the user closed; they stay hidden until other figures come up.
     @State private var hiddenFigureIDs: [Int] = []
     @State private var showProblemReport = false
+    @State private var showUnexpectedQuit = false
+    // Asked once per start, not again for a reopened window.
+    private static var askedAboutUnexpectedQuit = false
     @State private var showShortcuts = false
     @State private var showPronunciation = false
     @State private var showVoiceBenchmark = false
@@ -21,8 +24,19 @@ struct ContentView: View {
             } else {
                 mainContent
             }
+            // A banner, not an alert: a sheet would keep Falario from quitting.
+            if showUnexpectedQuit {
+                Divider()
+                unexpectedQuitBanner
+            }
             Divider()
             ControlBarView(vm: vm, model: vm.kokoroModel)
+        }
+        .onAppear {
+            EventLog.shared.info("Window shown")
+            guard !Self.askedAboutUnexpectedQuit else { return }
+            Self.askedAboutUnexpectedQuit = true
+            showUnexpectedQuit = EventLog.shared.previousSessionEndedUnexpectedly
         }
         .navigationTitle(vm.fileName)
         .background(WindowTouchBar(touchBar: vm.readerTouchBar.touchBar))
@@ -167,6 +181,27 @@ struct ContentView: View {
         .onChange(of: vm.activeFigures.map(\.id)) { ids in
             if ids != hiddenFigureIDs { hiddenFigureIDs = [] }
         }
+    }
+
+    private var unexpectedQuitBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Falario quit unexpectedly last time")
+                    .font(.headline)
+                Text("A report with the activity log helps to fix this. You see it before anything is sent.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Not Now") { showUnexpectedQuit = false }
+            Button("Report a Problem…") {
+                showUnexpectedQuit = false
+                showProblemReport = true
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private var emptyState: some View {

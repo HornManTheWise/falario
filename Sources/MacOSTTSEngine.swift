@@ -67,6 +67,9 @@ final class MacOSTTSEngine: NSObject, TTSEngine {
            let voice = AVSpeechSynthesisVoice(identifier: id) {
             return voice
         }
+        if voiceIdentifier != nil {
+            EventLog.shared.error("Chosen macOS voice is not available, using another one")
+        }
         let all = AVSpeechSynthesisVoice.speechVoices()
         return all.first(where: { $0.quality == .premium })
             ?? all.first(where: { $0.quality == .enhanced })

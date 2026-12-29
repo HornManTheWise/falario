@@ -23,41 +23,61 @@ enum ProblemReport {
     }
 
     // Issue text, in English whatever the UI language.
-    static func body(comment: String, environment: String, diagnostics: String?) -> String {
+    static func body(comment: String, environment: String, diagnostics: String?,
+                     log: [String]? = nil) -> String {
         let trimmed = comment.trimmingCharacters(in: .whitespacesAndNewlines)
         var body = "### What happened\n\n" + (trimmed.isEmpty ? "_No comment._" : trimmed) + "\n\n"
         body += "### Environment\n\n```text\n" + environment + "\n```\n"
         if let diagnostics {
             body += "\n" + diagnosticsSection(diagnostics)
         }
+        if let log, !log.isEmpty {
+            body += "\n" + logSection(log)
+        }
         return body
+    }
+
+    private static func logSection(_ lines: [String]) -> String {
+        "### Log\n\n```text\n" + lines.joined(separator: "\n") + "\n```\n"
     }
 
     private static func diagnosticsSection(_ diagnostics: String) -> String {
         "### Diagnostics\n\n```text\n" + diagnostics + "```\n"
     }
 
-    // Opens the new-issue page in the browser.
+    // Opens the new-issue page in the browser. A link only holds so much, so
+    // the oldest log lines are dropped first.
     @MainActor
-    static func open(comment: String, environment: String, diagnostics: String?) {
+    static func open(comment: String, environment: String, diagnostics: String?, log: [String]?) {
         let issueTitle = title(for: comment)
-        if let url = issueURL(title: issueTitle, body: body(comment: comment, environment: environment,
-                                                     diagnostics: diagnostics)),
-           url.absoluteString.count <= maxURLLength {
-            NSWorkspace.shared.open(url)
-            return
+        var lines = log ?? []
+        while true {
+            if let url = issueURL(title: issueTitle, body: body(comment: comment, environment: environment,
+                                                                diagnostics: diagnostics, log: lines)),
+               url.absoluteString.count <= maxURLLength {
+                NSWorkspace.shared.open(url)
+                return
+            }
+            guard lines.count > 20 else { break }
+            lines = Array(lines.suffix(max(20, lines.count * 3 / 4)))
         }
-        // Too long for a link: the diagnostics go to the clipboard and the
+        // Still too long: diagnostics and log go to the clipboard and the
         // issue asks for them to be pasted.
+        var attachments = diagnostics.map(diagnosticsSection) ?? ""
+        if let log, !log.isEmpty { attachments += "\n" + logSection(log) }
         var short = body(comment: String(comment.prefix(2000)), environment: environment, diagnostics: nil)
-        if let diagnostics {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(diagnosticsSection(diagnostics), forType: .string)
-            short += "\n_Falario copied the diagnostics to the clipboard: replace this line with them (⌘V)._\n"
+        if !attachments.isEmpty {
+            copy(attachments)
+            short += "\n_Falario copied the details to the clipboard: replace this line with them (⌘V)._\n"
         }
         if let url = issueURL(title: issueTitle, body: short) {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     private static func issueURL(title: String, body: String) -> URL? {
@@ -76,6 +96,9 @@ struct ProblemReportView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var comment = ""
     @State private var includeDiagnostics = true
+    @State private var includeLog = true
+    // Read once when the sheet opens.
+    @State private var logLines: [String] = []
     // Page text may be copyrighted or personal: off unless the user opts in.
     @AppStorage("reportIncludesPageText") private var includePageText = false
     // Computed once per toggle change, not per keystroke.
@@ -98,11 +121,13 @@ struct ProblemReportView: View {
             Toggle("Include page text", isOn: $includePageText)
                 .disabled(!includeDiagnostics || vm.pdfDocument == nil)
                 .padding(.leading, 20)
+            Toggle("Include the activity log (no file names or document text)", isOn: $includeLog)
 
             DisclosureGroup("Preview") {
                 ScrollView {
                     Text(verbatim: ProblemReport.body(comment: comment, environment: vm.environmentSummary,
-                                                      diagnostics: diagnostics))
+                                                      diagnostics: diagnostics,
+                                                      log: includeLog ? logLines : nil))
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,12 +141,18 @@ struct ProblemReportView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
+                // For those without a GitHub account: paste it anywhere.
+                Button("Copy Report") {
+                    ProblemReport.copy(ProblemReport.body(comment: comment, environment: vm.environmentSummary,
+                                                          diagnostics: diagnostics,
+                                                          log: includeLog ? logLines : nil))
+                }
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Open on GitHub") {
                     ProblemReport.open(comment: comment, environment: vm.environmentSummary,
-                                       diagnostics: diagnostics)
+                                       diagnostics: diagnostics, log: includeLog ? logLines : nil)
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -129,7 +160,10 @@ struct ProblemReportView: View {
         }
         .padding(20)
         .frame(width: 520)
-        .onAppear(perform: refreshDiagnostics)
+        .onAppear {
+            logLines = EventLog.shared.recentLines()
+            refreshDiagnostics()
+        }
         .onChange(of: includeDiagnostics) { _ in refreshDiagnostics() }
         .onChange(of: includePageText) { _ in refreshDiagnostics() }
     }

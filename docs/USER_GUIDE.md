@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.3.3, public beta. Falario is in development; things may still change. How to install it: see the [README](../README.md#install-beta).
+Version 0.3.4, public beta. Falario is in development; things may still change. How to install it: see the [README](../README.md#install-beta).
 
 Falario needs macOS 13 or later and runs on Apple Silicon and Intel Macs. On Intel Macs the Kokoro voice is noticeably slower, so the first sentence can take a moment; the macOS voices run well on every Mac.
 
@@ -103,7 +103,9 @@ The **▶︎** button next to the voice plays a short sample in that voice, at t
 
 ## Reporting a problem
 
-Help → **Report a Problem…** opens a form: describe what happened and choose whether to include diagnostics for the current page (page text only if you allow it). Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account. **Issues are public:** leave out anything private, and do not attach documents you may not share.
+Help → **Report a Problem…** opens a form: describe what happened and choose whether to include diagnostics for the current page (page text only if you allow it). You can also attach the activity log (ticked by default). Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account; without one, **Copy Report** puts the text on the clipboard so that you can send it another way. A link only holds so much, so the oldest log lines may be left out. **Issues are public:** leave out anything private, and do not attach documents you may not share.
+
+**Activity log.** Falario notes what it does (start and quit, page counts, page numbers while reading, voice and settings, errors, and crash or hang reports from macOS) in a small file on your Mac, at most about 400 kB. It contains no file names and no document text, and it leaves your Mac only inside a report you send. Help → **Show Log in Finder** shows it. If Falario did not quit normally, it offers to report this at the next start.
 
 ## Updates
 
@@ -113,4 +115,4 @@ Installing by hand still works: quit Falario, drag the new version from the DMG 
 
 ## Privacy
 
-Falario works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box. The only network access is the optional download of the Kokoro voice model, the daily check for updates and their download (requests to GitHub that carry no personal data) and, if you report a problem, the GitHub page you submit yourself.
+Falario works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box. The activity log stays on your Mac unless you send it in a report. The only network access is the optional download of the Kokoro voice model, the daily check for updates and their download (requests to GitHub that carry no personal data) and, if you report a problem, the GitHub page you submit yourself.

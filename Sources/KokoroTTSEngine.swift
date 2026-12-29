@@ -47,7 +47,11 @@ final class KokoroTTSEngine: TTSEngine {
         prepared.removeValue(forKey: requestKey(text, speed))
         // Paused or stopped while the audio was being generated.
         if Task.isCancelled { return }
-        guard !samples.isEmpty else { throw KokoroError.generationFailed }
+        guard !samples.isEmpty else {
+            EventLog.shared.error("Kokoro generated no audio (voice \(voice), language \(language), "
+                + "\(text.count) characters)")
+            throw KokoroError.generationFailed
+        }
         await player.play(samples: samples)
     }
 
@@ -147,6 +151,11 @@ final class KokoroTTSEngine: TTSEngine {
         let box = await task.value
         loading = nil
         engine = box
+        if let box {
+            EventLog.shared.info("Kokoro loaded in " + String(format: "%.1f s", box.loadSeconds))
+        } else {
+            EventLog.shared.error("Kokoro model failed to load")
+        }
         return box
     }
 
@@ -232,6 +241,7 @@ private final class PCMPlayer {
         do {
             if !engine.isRunning { try engine.start() }
         } catch {
+            EventLog.shared.error("Audio engine did not start: \(EventLog.describe(error))")
             return
         }
         generation += 1

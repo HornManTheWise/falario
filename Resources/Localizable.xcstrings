@@ -51,6 +51,34 @@
         }
       }
     },
+    "A report with the activity log helps to fix this. You see it before anything is sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bericht mit dem Aktivitätsprotokoll hilft, den Fehler zu beheben. Du siehst ihn, bevor etwas gesendet wird."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un rapport avec le journal d’activité aide à corriger le problème. Vous le voyez avant tout envoi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un rapporto con il registro delle attività aiuta a risolvere il problema. Lo vedi prima che venga inviato qualcosa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um relatório com o registo de atividade ajuda a corrigir o problema. É apresentado antes de qualquer envio."
+          }
+        }
+      }
+    },
     "Add a word" : {
       "localizations" : {
         "de" : {
@@ -331,6 +359,34 @@
         }
       }
     },
+    "Copy Report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht kopieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le rapport"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia rapporto"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar relatório"
+          }
+        }
+      }
+    },
     "Copy Results" : {
       "localizations" : {
         "de" : {
@@ -551,6 +607,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erro"
+          }
+        }
+      }
+    },
+    "Falario quit unexpectedly last time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falario wurde beim letzten Mal unerwartet beendet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falario a quitté de manière inattendue la dernière fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ultima volta Falario si è chiuso in modo imprevisto"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Falario encerrou inesperadamente da última vez"
           }
         }
       }
@@ -859,6 +943,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incluir o texto da página"
+          }
+        }
+      }
+    },
+    "Include the activity log (no file names or document text)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitätsprotokoll anhängen (ohne Dateinamen und Dokumenttext)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joindre le journal d’activité (sans noms de fichiers ni texte des documents)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includi il registro delle attività (senza nomi di file né testo dei documenti)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir o registo de atividade (sem nomes de ficheiros nem texto dos documentos)"
           }
         }
       }
@@ -1279,6 +1391,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sem vozes Premium para este idioma"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht jetzt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
           }
         }
       }
@@ -2035,6 +2175,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ler unidades e abreviaturas por extenso (kN, p. ex.)"
+          }
+        }
+      }
+    },
+    "Show Log in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protokoll im Finder zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le journal dans le Finder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il registro nel Finder"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar o registo no Finder"
           }
         }
       }
