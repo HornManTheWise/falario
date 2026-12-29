@@ -71,7 +71,7 @@ The 0.x builds are published as betas, unsigned, before 1.0.
 - [x] Third-party notices and licence in the DMG
 - [x] Problem reports no longer offer a PDF excerpt, as issues are public
 - [ ] Repository public
-- [ ] Donation link (Ko-fi)
+- [x] Donation links (GitHub Sponsors, Ko-fi)
 
 ## 0.9 – Ready to publish
 
