@@ -1,7 +1,16 @@
 import SwiftUI
 
+/// Falario has a single window, so closing it quits the app.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
 @main
 struct FalarioApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     // Created at launch, so that Sparkle starts its schedule right away.
     @StateObject private var updater = AppUpdater.shared
 

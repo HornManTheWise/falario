@@ -31,6 +31,8 @@ The control bar at the bottom of the window:
 
 Bottom right you see the current voice and the version of Falario.
 
+Closing the window quits Falario. The reading position is kept.
+
 ## Keyboard shortcuts
 
 | Key | Action |
