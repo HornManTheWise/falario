@@ -85,6 +85,9 @@ jobs:
           fi
           kill "$PID"
 
+      - name: Check that the app quits and starts again
+        run: swift scripts/check-relaunch.swift build/Build/Products/Release/Falario.app
+
       - name: Package DMG
         run: |
           APP=build/Build/Products/Release/Falario.app
