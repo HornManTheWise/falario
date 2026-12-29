@@ -148,14 +148,16 @@ struct ControlBarView: View {
 // MARK: - Version
 
 enum AppVersion {
-    // "0.1 (5) · 0ac13a6 · 03.10.2026 10:42": version, build number (commit
+    // "0.1 beta (5) · 0ac13a6 · 03.10.2026 10:42": version, build number (commit
     // count) and git commit (both embedded by a build script, "+" for
     // uncommitted changes), and build time of the executable.
     static let label: String = {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
-        var parts = ["\(version) (\(build))"]
+        // 0.x releases are public betas.
+        let stage = version.hasPrefix("0.") ? " beta" : ""
+        var parts = ["\(version)\(stage) (\(build))"]
         if let commit = info["FalarioCommit"] as? String, !commit.isEmpty {
             parts.append(commit)
         }
@@ -211,6 +213,7 @@ struct SettingsPopoverView: View {
     @ObservedObject var vm: PDFViewModel
     // Observed so the popover updates when the Kokoro download finishes.
     @ObservedObject var model: KokoroModel
+    @ObservedObject private var updater = AppUpdater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -239,6 +242,10 @@ struct SettingsPopoverView: View {
             Button("Pronunciation…") {
                 NotificationCenter.default.post(name: .showPronunciation, object: nil)
             }
+            Toggle("Install updates automatically", isOn: Binding(
+                get: { updater.installsAutomatically },
+                set: { updater.setInstallsAutomatically($0) }
+            ))
 
             Group {
                 Divider()

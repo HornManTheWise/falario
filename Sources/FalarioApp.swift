@@ -2,6 +2,9 @@ import SwiftUI
 
 @main
 struct FalarioApp: App {
+    // Created at launch, so that Sparkle starts its schedule right away.
+    @StateObject private var updater = AppUpdater.shared
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -19,9 +22,7 @@ struct FalarioApp: App {
                 Button("Report a Problem…") {
                     NotificationCenter.default.post(name: .reportProblem, object: nil)
                 }
-                Button("Check for Updates…") {
-                    NotificationCenter.default.post(name: .checkForUpdates, object: nil)
-                }
+                CheckForUpdatesButton(updater: updater)
             }
         }
     }
