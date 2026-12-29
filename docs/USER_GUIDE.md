@@ -2,7 +2,7 @@
 
 Falario reads PDFs aloud on your Mac. It understands the structure of a document – headings, paragraphs, figures, tables and formulas – and reads it the way a person would: figures are shown instead of read, chapters get a pause, page breaks don't interrupt a sentence.
 
-Version 0.3.3. Falario is in development; things may still change.
+Version 0.3.3, public beta. Falario is in development; things may still change. How to install it: see the [README](../README.md#install-beta).
 
 Falario needs macOS 13 or later and runs on Apple Silicon and Intel Macs. On Intel Macs the Kokoro voice is noticeably slower, so the first sentence can take a moment; the macOS voices run well on every Mac.
 
@@ -80,6 +80,8 @@ Open the settings (⚙︎) and choose an engine:
 - **macOS:** the voices built into your Mac, in every language. For the best quality, download a *Premium* voice in System Settings → Accessibility → Spoken Content (Falario links there if your language has none).
 - **Kokoro:** a natural-sounding voice model that runs entirely on your Mac – nothing is sent anywhere. It needs a one-time download of about 350 MB and speaks English, French, Italian, Spanish and Brazilian Portuguese. For other languages, such as German, Falario uses the macOS voice automatically. You can remove the model in the settings.
 
+**Which voice suits your Mac?** Help → **Voice Benchmark…** measures the voices on your Mac (Kokoro if installed, the best installed macOS voice and the one you chose) in German, English, French, Italian, Spanish and Portuguese and marks the recommended one per language with ✓. Nothing is played; it takes from under a minute to several minutes, longest on older Intel Macs. The table shows the wait before the first sentence and how many times faster than playback the voice is generated: from 2× reading is smooth, below that there can be gaps between sentences. The settings are not changed. The last result is kept; **Copy Results** copies it with the details of your Mac, for comparing Macs or for a problem report.
+
 **Language** is detected automatically; you can set it by hand in the settings.
 
 ## Settings
@@ -97,12 +99,12 @@ Open the settings (⚙︎) and choose an engine:
 
 ## Reporting a problem
 
-Help → **Report a Problem…** opens a form: describe what happened, choose whether to include diagnostics for the current page (page text only if you allow it) and, if you may share the document, a PDF excerpt of the current page and its neighbours. Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account.
+Help → **Report a Problem…** opens a form: describe what happened and choose whether to include diagnostics for the current page (page text only if you allow it). Falario then opens a pre-filled issue on GitHub; nothing is sent until you submit it there. You need a GitHub account. **Issues are public:** leave out anything private, and do not attach documents you may not share.
 
 ## Updates
 
-Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. While the repository is private the check cannot reach the releases; until then, open the Releases page yourself or run `scripts/update.sh`. **Download** fetches the DMG from the Releases page; quit Falario, drag it to Applications and choose **Replace** (not Keep Both), so only the new version is left. Then eject the disk image and delete the DMG. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
+Falario checks once a day whether a newer release is on GitHub and shows a bar above the controls when there is one; Help → **Check for Updates…** asks right away. **Download** fetches the DMG from the Releases page; quit Falario, drag it to Applications and choose **Replace** (not Keep Both), so only the new version is left. Then eject the disk image and delete the DMG. The builds are not signed yet, so macOS blocks a downloaded version once: open System Settings → Privacy & Security and click **Open Anyway**.
 
 ## Privacy
 
-Falario works offline. PDFs and their text never leave your Mac. The only network access is the optional download of the Kokoro voice model, the daily check for new releases (a request to GitHub that carries no personal data) and, if you report a problem, the GitHub page you submit yourself.
+Falario works offline. Your PDFs stay on your Mac; page text goes into a problem report only if you tick that box. The only network access is the optional download of the Kokoro voice model, the daily check for new releases (a request to GitHub that carries no personal data) and, if you report a problem, the GitHub page you submit yourself.

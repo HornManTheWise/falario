@@ -107,34 +107,6 @@
         }
       }
     },
-    "Attach a PDF excerpt (current page and its neighbours)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF-Auszug anhängen (aktuelle Seite und Nachbarseiten)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Joindre un extrait PDF (page actuelle et pages voisines)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allega un estratto PDF (pagina corrente e pagine vicine)"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anexar um excerto PDF (página atual e páginas vizinhas)"
-          }
-        }
-      }
-    },
     "Automatic" : {
       "localizations" : {
         "de" : {
@@ -327,6 +299,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limpar lista"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schliessen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar"
+          }
+        }
+      }
+    },
+    "Copy Results" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis kopieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier les résultats"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia risultati"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar resultados"
           }
         }
       }
@@ -751,6 +779,34 @@
         }
       }
     },
+    "First sentence" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erster Satz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Première phrase"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima frase"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeira frase"
+          }
+        }
+      }
+    },
     "Footnotes" : {
       "localizations" : {
         "de" : {
@@ -803,6 +859,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fórmula"
+          }
+        }
+      }
+    },
+    "Gaps possible" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lücken möglich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupures possibles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause possibili"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausas possíveis"
           }
         }
       }
@@ -1087,6 +1171,62 @@
         }
       }
     },
+    "Measures how fast the voices speak on this Mac and recommends one for each language. Nothing is played, and it can take a few minutes. For a fair result, close other demanding apps and plug in a MacBook." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misst, wie schnell die Stimmen auf diesem Mac sind, und empfiehlt eine für jede Sprache. Es wird nichts abgespielt, und es kann ein paar Minuten dauern. Für ein faires Ergebnis andere rechenintensive Apps schliessen und ein MacBook ans Netzteil anschliessen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure la vitesse des voix sur ce Mac et en recommande une pour chaque langue. Rien n'est lu à voix haute, et cela peut prendre quelques minutes. Pour un résultat fiable, fermez les autres apps gourmandes et branchez un MacBook sur secteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misura la velocità delle voci su questo Mac e ne consiglia una per ogni lingua. Non viene riprodotto nulla e può richiedere qualche minuto. Per un risultato affidabile, chiudi le altre app impegnative e collega un MacBook all'alimentazione."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mede a velocidade das vozes neste Mac e recomenda uma para cada idioma. Nada é reproduzido e pode demorar alguns minutos. Para um resultado fiável, feche outras apps exigentes e ligue um MacBook à corrente."
+          }
+        }
+      }
+    },
+    "Measuring %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird gemessen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure de %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misurazione di %@…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A medir %@…"
+          }
+        }
+      }
+    },
     "Media keys, headphone buttons, Control Centre and the Touch Bar also control playback. Click into the text to start reading there." : {
       "localizations" : {
         "de" : {
@@ -1255,6 +1395,34 @@
         }
       }
     },
+    "Not measured" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gemessen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mesurée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non misurata"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não medida"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -1307,34 +1475,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desligado"
-          }
-        }
-      }
-    },
-    "Only for documents you may share. Falario shows the excerpt in Finder for you to drag into the issue; it is removed from the issue after analysis." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur für Dokumente, die geteilt werden dürfen. Falario zeigt den Auszug im Finder zum Hineinziehen ins Issue; nach der Analyse wird er daraus entfernt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uniquement pour les documents que vous pouvez partager. Falario affiche l'extrait dans le Finder pour que vous le glissiez dans l'issue ; il en est retiré après l'analyse."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo per documenti che si possono condividere. Falario mostra l'estratto nel Finder da trascinare nella issue; dopo l'analisi viene rimosso."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apenas para documentos que podem ser partilhados. O Falario mostra o excerto no Finder para o arrastar para o issue; é removido após a análise."
           }
         }
       }
@@ -1563,6 +1703,34 @@
         }
       }
     },
+    "Preparing…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird vorbereitet …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A preparar…"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "de" : {
@@ -1675,6 +1843,34 @@
         }
       }
     },
+    "Rating" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewertung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Évaluation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valutazione"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliação"
+          }
+        }
+      }
+    },
     "Read after the paragraph" : {
       "localizations" : {
         "de" : {
@@ -1755,6 +1951,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abertos recentemente"
+          }
+        }
+      }
+    },
+    "Recommended" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommandée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consigliata"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomendada"
           }
         }
       }
@@ -2011,6 +2235,34 @@
         }
       }
     },
+    "Smooth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüssig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluida"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluida"
+          }
+        }
+      }
+    },
     "Speech" : {
       "localizations" : {
         "de" : {
@@ -2063,6 +2315,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falha na síntese de voz: %@"
+          }
+        }
+      }
+    },
+    "Speed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocità"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidade"
           }
         }
       }
@@ -2151,6 +2431,34 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar"
+          }
+        }
+      }
+    },
     "Table" : {
       "localizations" : {
         "de" : {
@@ -2179,30 +2487,58 @@
         }
       }
     },
-    "The report opens as a new issue on GitHub. Nothing is sent until you submit it there; you need a GitHub account." : {
+    "The report opens as a new issue on GitHub, where everyone can read it, so leave out anything private. Nothing is sent until you submit it there; you need a GitHub account." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Bericht öffnet sich als neues Issue auf GitHub. Gesendet wird erst, wenn es dort abgeschickt wird; dafür ist ein GitHub-Konto nötig."
+            "value" : "Der Bericht öffnet sich als neues Issue auf GitHub, das alle lesen können: bitte nichts Privates angeben. Gesendet wird erst, wenn es dort abgeschickt wird; dafür ist ein GitHub-Konto nötig."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le rapport s'ouvre comme nouvelle issue sur GitHub. Rien n'est envoyé avant que vous ne la soumettiez ; un compte GitHub est nécessaire."
+            "value" : "Le rapport s'ouvre comme nouvelle issue sur GitHub, visible par tous : n'y mettez rien de privé. Rien n'est envoyé avant que vous ne la soumettiez ; un compte GitHub est nécessaire."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il rapporto si apre come nuova issue su GitHub. Non viene inviato nulla finché non la si invia lì; serve un account GitHub."
+            "value" : "Il rapporto si apre come nuova issue su GitHub, visibile a tutti: non inserire nulla di privato. Non viene inviato nulla finché non la si invia lì; serve un account GitHub."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O relatório abre como novo issue no GitHub. Nada é enviado até ser submetido lá; é necessária uma conta GitHub."
+            "value" : "O relatório abre como novo issue no GitHub, visível para todos: não inclua nada de privado. Nada é enviado até ser submetido lá; é necessária uma conta GitHub."
+          }
+        }
+      }
+    },
+    "Too slow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu langsam"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop lente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppo lenta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado lenta"
           }
         }
       }
@@ -2259,6 +2595,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz"
+          }
+        }
+      }
+    },
+    "Voice Benchmark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmen-Benchmark"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test de performance des voix"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test di velocità delle voci"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste de desempenho das vozes"
+          }
+        }
+      }
+    },
+    "Voice Benchmark…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmen-Benchmark …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test de performance des voix…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test di velocità delle voci…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste de desempenho das vozes…"
           }
         }
       }
@@ -2455,6 +2847,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "masculino"
+          }
+        }
+      }
+    },
+    "✓ marks the recommended voice. First sentence: the wait before reading starts. Speed: how many times faster than playback the voice is generated; below 2× there can be gaps between sentences." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ markiert die empfohlene Stimme. Erster Satz: Wartezeit, bis das Vorlesen beginnt. Tempo: wievielmal schneller als die Wiedergabe die Stimme erzeugt wird; unter 2× sind Lücken zwischen den Sätzen möglich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ indique la voix recommandée. Première phrase : l'attente avant le début de la lecture. Vitesse : combien de fois plus vite que la lecture la voix est générée ; en dessous de 2×, des coupures entre les phrases sont possibles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ indica la voce consigliata. Prima frase: l'attesa prima dell'inizio della lettura. Velocità: quante volte più veloce della riproduzione viene generata la voce; sotto 2× sono possibili pause tra le frasi."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ indica a voz recomendada. Primeira frase: a espera até a leitura começar. Velocidade: quantas vezes mais depressa do que a reprodução a voz é gerada; abaixo de 2× pode haver pausas entre as frases."
           }
         }
       }

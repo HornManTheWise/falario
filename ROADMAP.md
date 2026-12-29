@@ -53,7 +53,7 @@ Versions: 0.x while in development; the minor number goes up when a set of featu
 
 Only open-source, free voices that run on the Mac. No cloud voices, no voices under non-commercial or use-restricted licences (such as OpenRAIL).
 
-- [ ] Device benchmark first: chip, RAM and real-time factor per voice on Apple Silicon and Intel; recommend the best voice per language
+- [x] Device benchmark first (Help > Voice Benchmark…): chip, RAM and real-time factor per voice on Apple Silicon and Intel; recommends the best voice per language
 - [ ] Text normaliser for German and English: numbers, units, abbreviations (Verbalis, MIT)
 - [ ] German neural voices, compared by ear: Kitten TTS 2 Mini (Lena, Greta, Jonas, Felix; Apache-2.0) and Pocket TTS German (CC BY 4.0); Piper Thorsten (CC0) as fallback
 - [ ] English: compare Phonon 31m (Apache-2.0) with Kokoro; via audio.cpp, since its Swift package needs macOS 15
@@ -69,11 +69,21 @@ Only open-source, free voices that run on the Mac. No cloud voices, no voices un
 
 Dropped: Chatterbox as a top voice tier (retired upstream in August 2026; larger open models were too slow on an M1 or not openly licensed in December 2026).
 
+## Public beta
+
+The 0.x builds are published as betas, unsigned, before 1.0.
+
+- [x] Marked as beta (app, releases, README) with install instructions
+- [x] Third-party notices and licence in the DMG
+- [x] Problem reports no longer offer a PDF excerpt, as issues are public
+- [ ] Repository public
+- [ ] Donation link (Ko-fi)
+
 ## 0.9 – Ready to publish
 
 - [ ] Signing and notarisation (Apple Developer Program)
 - [ ] Automatic updates (Sparkle)
-- [ ] Public feedback repository
+- [ ] Separate public feedback repository (only if the issues of this one get too crowded)
 - [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release
