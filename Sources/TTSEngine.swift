@@ -60,7 +60,7 @@ enum VoiceSample {
 
 // MARK: - Engine type
 
-enum EngineType: String, CaseIterable, Identifiable {
+enum EngineType: String, CaseIterable, Identifiable, Codable {
     case macOS = "macOS"
     case kokoro = "Kokoro"
     var id: String { rawValue }

@@ -135,6 +135,8 @@ final class PDFViewModel: ObservableObject {
     // A sample of the chosen voice, played from the settings.
     @Published private(set) var isPlayingSample = false
     private var sampleTask: Task<Void, Never>?
+    // Set while the voice benchmark runs: media keys must not start playback.
+    var isBenchmarking = false
     // Media keys, headphones, Control Centre and Touch Bar playback controls.
     private var nowPlaying: NowPlaying?
     lazy var readerTouchBar = ReaderTouchBar(vm: self)
@@ -657,7 +659,7 @@ final class PDFViewModel: ObservableObject {
     func togglePlayPause() { isPlaying ? pause() : play() }
 
     func play() {
-        guard !chunks.isEmpty else { return }
+        guard !chunks.isEmpty, !isBenchmarking else { return }
         stopSample()
         isPlaying = true
         cursorHighlight = nil
@@ -908,6 +910,7 @@ final class PDFViewModel: ObservableObject {
             stopSample()
             return
         }
+        guard !isBenchmarking else { return }
         pause()
         let engine = activeEngine
         let language: String
