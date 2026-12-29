@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var showProblemReport = false
     @State private var showShortcuts = false
     @State private var showPronunciation = false
+    @State private var showVoiceBenchmark = false
     @StateObject private var updates = UpdateChecker()
 
     var body: some View {
@@ -58,6 +59,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showPronunciation)) { _ in
             showPronunciation = true
+        }
+        .sheet(isPresented: $showVoiceBenchmark) {
+            VoiceBenchmarkView(vm: vm, model: vm.kokoroModel)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showVoiceBenchmark)) { _ in
+            showVoiceBenchmark = true
         }
         .alert("Error", isPresented: Binding(
             get: { vm.errorMessage != nil },

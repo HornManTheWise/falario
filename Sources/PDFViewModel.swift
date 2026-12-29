@@ -128,6 +128,8 @@ final class PDFViewModel: ObservableObject {
     let kokoroModel = KokoroModel()
     lazy var kokoroEngine = KokoroTTSEngine(model: kokoroModel)
     private var playTask: Task<Void, Never>?
+    // Set while the voice benchmark runs: media keys must not start playback.
+    var isBenchmarking = false
     // Media keys, headphones, Control Centre and Touch Bar playback controls.
     private var nowPlaying: NowPlaying?
     lazy var readerTouchBar = ReaderTouchBar(vm: self)
@@ -649,7 +651,7 @@ final class PDFViewModel: ObservableObject {
     func togglePlayPause() { isPlaying ? pause() : play() }
 
     func play() {
-        guard !chunks.isEmpty else { return }
+        guard !chunks.isEmpty, !isBenchmarking else { return }
         isPlaying = true
         cursorHighlight = nil
         kokoroEngine.language = effectiveLanguage ?? "en"
