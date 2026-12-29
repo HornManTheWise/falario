@@ -68,7 +68,14 @@ jobs:
       - name: Check that the app launches
         run: |
           APP=build/Build/Products/Release/Falario.app
-          codesign --verify --deep --strict "$APP"
+          # Sparkle refuses an update whose code signature does not verify.
+          if ! codesign --verify --deep --strict --verbose=4 "$APP"; then
+            find "$APP/Contents/Frameworks" -maxdepth 4 -exec ls -ld {} +
+            for f in "$APP"/Contents/Frameworks/*; do
+              echo "== $f"; codesign --verify --deep --strict --verbose=2 "$f" || true
+            done
+            exit 1
+          fi
           "$APP/Contents/MacOS/Falario" &
           PID=$!
           sleep 10

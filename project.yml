@@ -50,7 +50,7 @@ targets:
         # Sparkle. The appcast lives on its own branch, written by CI. The
         # public key comes from scripts/sparkle-keys.sh; empty turns updates off.
         SUFeedURL: https://raw.githubusercontent.com/HornManTheWise/falario/appcast/appcast.xml
-        SUPublicEDKey: ""
+        SUPublicEDKey: "W8pHjvwlMFFJ9/QAy4QupWO3js7qRV0hYZveGKN76jo="
         SUEnableAutomaticChecks: true
         SUEnableInstallerLauncherService: true
     entitlements:
