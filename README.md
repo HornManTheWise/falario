@@ -56,6 +56,10 @@ Planned versions up to the first public release (1.0) are in [ROADMAP.md](ROADMA
 
 In the app: Help → Report a Problem… opens a pre-filled GitHub issue (with optional diagnostics). Issues are public. Nothing is sent until you submit it.
 
+## Support
+
+Falario is free and stays free. If you like it, you can support it on [Ko-fi](https://ko-fi.com/manolly).
+
 ## Licence
 
 Copyright © 2026 the Falario authors. Falario is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and change it; changed versions you share must stay under the same licence.

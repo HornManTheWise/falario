@@ -37,6 +37,27 @@ extension TTSEngine {
     }
 }
 
+// MARK: - Voice sample
+
+// What a voice says when it is tried out, in its own language.
+enum VoiceSample {
+    private static let sentences: [String: String] = [
+        "de": "So klinge ich, wenn ich dir vorlese. Die Abbildung zeigt einen Balken unter Last.",
+        "en": "This is how I sound when I read to you. The figure shows a beam under load.",
+        "fr": "Voici ma voix quand je vous fais la lecture. La figure montre une poutre sous charge.",
+        "it": "Questa è la mia voce quando leggo per te. La figura mostra una trave sotto carico.",
+        "es": "Así sueno cuando leo para ti. La figura muestra una viga sometida a carga.",
+        "pt": "É assim que eu soo quando leio para você. A figura mostra uma viga sob carga.",
+        "nl": "Zo klink ik als ik je voorlees. De afbeelding toont een belaste balk.",
+        "hi": "जब मैं आपको पढ़कर सुनाता हूँ, तो मेरी आवाज़ ऐसी होती है।",
+    ]
+
+    // English for languages without a sentence of their own.
+    static func text(for language: String) -> String {
+        sentences[String(language.prefix(2))] ?? sentences["en", default: ""]
+    }
+}
+
 // MARK: - Engine type
 
 enum EngineType: String, CaseIterable, Identifiable, Codable {

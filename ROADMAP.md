@@ -78,7 +78,7 @@ The 0.x builds are published as betas, unsigned, before 1.0.
 - [x] Problem reports no longer offer a PDF excerpt, as issues are public
 - [x] In-app updates (Sparkle), so the beta does not have to be installed by hand again
 - [ ] Repository public
-- [ ] Donation link (Ko-fi)
+- [x] Donation links (GitHub Sponsors, Ko-fi)
 
 ## 0.9 – Ready to publish
 
