@@ -63,11 +63,21 @@ Only open-source, free voices that run on the Mac. No cloud voices, no voices un
 
 Dropped: Chatterbox as a top voice tier (retired upstream in August 2026; larger open models were too slow on an M1 or not openly licensed in December 2026).
 
+## Public beta
+
+The 0.x builds are published as betas, unsigned, before 1.0.
+
+- [x] Marked as beta (app, releases, README) with install instructions
+- [x] Third-party notices and licence in the DMG
+- [x] Problem reports no longer offer a PDF excerpt, as issues are public
+- [ ] Repository public
+- [ ] Donation link (Ko-fi)
+
 ## 0.9 – Ready to publish
 
 - [ ] Signing and notarisation (Apple Developer Program)
 - [ ] Automatic updates (Sparkle)
-- [ ] Public feedback repository
+- [ ] Separate public feedback repository (only if the issues of this one get too crowded)
 - [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release
