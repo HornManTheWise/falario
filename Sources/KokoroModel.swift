@@ -63,6 +63,7 @@ final class KokoroModel: ObservableObject {
     func download() {
         guard task == nil else { return }
         state = .downloading(0)
+        EventLog.shared.info("Kokoro download started")
         let modelsDirectory = self.modelsDirectory
         let task = URLSession.shared.downloadTask(with: Self.archiveURL) { location, response, error in
             // The temporary file is deleted when this handler returns.
@@ -76,9 +77,12 @@ final class KokoroModel: ObservableObject {
                     try FileManager.default.moveItem(at: location, to: target)
                     archive = target
                 } catch {
+                    EventLog.shared.error("Kokoro download: file not moved, \(EventLog.describe(error))")
                     failure = error.localizedDescription
                 }
             } else {
+                EventLog.shared.error("Kokoro download failed: HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0), "
+                    + (error.map(EventLog.describe) ?? "no error code"))
                 failure = error?.localizedDescription ?? "HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)"
             }
             let downloaded = archive
@@ -128,6 +132,12 @@ final class KokoroModel: ObservableObject {
             state = .failed(failure)
         } else {
             state = isComplete ? .installed : .failed("The model archive is incomplete.")
+        }
+        if state == .installed {
+            EventLog.shared.info("Kokoro model installed")
+        } else {
+            EventLog.shared.error(failure == nil ? "Kokoro model incomplete after extraction"
+                                                 : "Kokoro model extraction failed")
         }
     }
 

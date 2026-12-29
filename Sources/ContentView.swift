@@ -10,6 +10,9 @@ struct ContentView: View {
     // Figures the user closed; they stay hidden until other figures come up.
     @State private var hiddenFigureIDs: [Int] = []
     @State private var showProblemReport = false
+    @State private var showUnexpectedQuit = false
+    // Asked once per start, not again for a reopened window.
+    private static var askedAboutUnexpectedQuit = false
     @State private var showShortcuts = false
     @State private var showPronunciation = false
     @State private var showVoiceBenchmark = false
@@ -23,6 +26,22 @@ struct ContentView: View {
             }
             Divider()
             ControlBarView(vm: vm, model: vm.kokoroModel)
+        }
+        // On a view of its own: a second alert on the same view can get lost.
+        .background {
+            Color.clear
+                .alert("Falario quit unexpectedly last time", isPresented: $showUnexpectedQuit) {
+                    Button("Report a Problem…") { showProblemReport = true }
+                    Button("Not Now", role: .cancel) {}
+                } message: {
+                    Text("A report with the activity log helps to fix this. You see it before anything is sent.")
+                }
+        }
+        .onAppear {
+            EventLog.shared.info("Window shown")
+            guard !Self.askedAboutUnexpectedQuit else { return }
+            Self.askedAboutUnexpectedQuit = true
+            showUnexpectedQuit = EventLog.shared.previousSessionEndedUnexpectedly
         }
         .navigationTitle(vm.fileName)
         .background(WindowTouchBar(touchBar: vm.readerTouchBar.touchBar))

@@ -104,7 +104,10 @@ final class PDFViewModel: ObservableObject {
     @Published var engineType: EngineType = .macOS {
         didSet {
             UserDefaults.standard.set(engineType.rawValue, forKey: "engineType")
-            if oldValue != engineType { stopAllEngines() }
+            if oldValue != engineType {
+                EventLog.shared.info("Engine: \(engineType.rawValue)")
+                stopAllEngines()
+            }
         }
     }
     @Published var recentPDFs: [RecentPDF] = []
@@ -289,10 +292,12 @@ final class PDFViewModel: ObservableObject {
 
     func openRecent(_ recent: RecentPDF) {
         guard let url = recent.resolveURL() else {
+            EventLog.shared.error("Recent PDF: bookmark no longer resolves")
             errorMessage = String(localized: "File no longer available: \(recent.displayName)")
             return
         }
         guard url.startAccessingSecurityScopedResource() else {
+            EventLog.shared.error("Recent PDF: access denied")
             errorMessage = String(localized: "No access to: \(recent.displayName)")
             return
         }
@@ -340,7 +345,11 @@ final class PDFViewModel: ObservableObject {
     }
 
     private func loadPDF(from url: URL) {
-        guard let doc = PDFDocument(url: url) else { return }
+        guard let doc = PDFDocument(url: url) else {
+            EventLog.shared.error("PDF could not be opened")
+            return
+        }
+        EventLog.shared.info("PDF opened: \(doc.pageCount) pages\(doc.isLocked ? ", locked" : ""); extracting text")
         stop()
         documentPath = nil
         Self.stripInternalGoToLinks(doc)
@@ -371,6 +380,9 @@ final class PDFViewModel: ObservableObject {
     }
 
     private func extractionFinished(_ extraction: ExtractionResult, language: String?, path: String) {
+        EventLog.shared.info("Text extracted: \(extraction.chunks.count) chunks, "
+            + "\(extraction.figures.count) figures, language \(language ?? "unknown")")
+        if extraction.chunks.isEmpty { EventLog.shared.error("No readable text in the PDF (scan?)") }
         detectedLanguage = language
         manualLanguage = nil
         updateFilteredVoices()
@@ -670,13 +682,21 @@ final class PDFViewModel: ObservableObject {
         startOffsetInFirstChunk = 0
         let startIndex = currentChunkIndex
 
+        EventLog.shared.info("Play: \(usesKokoro ? "Kokoro \(effectiveKokoroVoice)" : "macOS voice \(selectedVoiceID ?? "none")"), "
+            + "language \(effectiveLanguage ?? "unknown"), speed \(speed), page \(currentPageIndex + 1)")
+
         playTask = Task {
+            var loggedPage = currentPageIndex
             // Phrases of the current chunk already spoken with the previous
             // chunk's last phrase (a sentence running on across a page break).
             var spokenAhead = 0
             while currentChunkIndex < chunks.count {
                 if Task.isCancelled { break }
                 let chunk = chunks[currentChunkIndex]
+                if chunk.pageIndex != loggedPage {
+                    loggedPage = chunk.pageIndex
+                    EventLog.shared.info("Reading page \(chunk.pageIndex + 1)")
+                }
                 if chunk.isFootnote && footnoteMode == .skip {
                     currentChunkIndex += 1
                     continue
@@ -730,6 +750,8 @@ final class PDFViewModel: ObservableObject {
                         try await activeEngine.speak(segments: segments, speed: speed)
                     } catch {
                         if Task.isCancelled { break }
+                        EventLog.shared.error("Speech failed (\(usesKokoro ? "Kokoro" : "macOS")) on page "
+                            + "\(chunk.pageIndex + 1): \(EventLog.describe(error))")
                         if usesKokoro {
                             errorMessage = String(localized: "Kokoro could not speak this text — switching to macOS speech.")
                             engineType = .macOS

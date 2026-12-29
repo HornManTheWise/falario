@@ -54,7 +54,7 @@ Planned versions up to the first public release (1.0) are in [ROADMAP.md](ROADMA
 
 ## Feedback
 
-In the app: Help → Report a Problem… opens a pre-filled GitHub issue (with optional diagnostics). Issues are public. Nothing is sent until you submit it.
+In the app: Help → Report a Problem… opens a pre-filled GitHub issue (with optional diagnostics and an activity log without file names or document text). Issues are public. Nothing is sent until you submit it.
 
 ## Support
 

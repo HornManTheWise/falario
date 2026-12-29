@@ -2,6 +2,15 @@ import SwiftUI
 
 /// Falario has a single window, so closing it quits the app.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        _ = EventLog.shared
+        CrashDiagnostics.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        EventLog.shared.markCleanExit()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
@@ -30,6 +39,9 @@ struct FalarioApp: App {
                 }
                 Button("Report a Problem…") {
                     NotificationCenter.default.post(name: .reportProblem, object: nil)
+                }
+                Button("Show Log in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([EventLog.shared.fileURL])
                 }
                 CheckForUpdatesButton(updater: updater)
             }
