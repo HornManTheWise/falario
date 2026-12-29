@@ -11,15 +11,15 @@ Falario is a macOS app that reads PDFs aloud – and understands them. It follow
 ## Install (beta)
 
 1. Download the `.dmg` of the newest version from the [Releases](https://github.com/HornManTheWise/falario/releases) page.
-2. Open it and drag **Falario** to **Applications**. When updating, quit Falario first and choose **Replace**.
+2. Open it and drag **Falario** to **Applications**. When replacing an older copy by hand, quit Falario first and choose **Replace**.
 3. Eject the disk image and delete the DMG.
-4. Open Falario. The beta is not signed by Apple yet, so macOS blocks it the first time (and again after each update). Open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** and confirm. On macOS 13 and 14 you can instead right-click the app and choose **Open**.
+4. Open Falario. The beta is not signed by Apple yet, so macOS blocks it the first time (not again for updates installed from within the app). Open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway** and confirm. On macOS 13 and 14 you can instead right-click the app and choose **Open**.
 
 Only do this for a DMG downloaded from the Releases page above. You can also build Falario yourself (see [Building](#building)).
 
 ## Features
 
-- **Reads like a person:** headings, paragraphs and quotations get natural pauses, and asides in brackets are spoken as asides; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined; units and abbreviations (kN, e.g.) are said in full, and you can set how a word is pronounced; footnotes are read after their paragraph or skipped. Falario tells you when a new release is out.
+- **Reads like a person:** headings, paragraphs and quotations get natural pauses, and asides in brackets are spoken as asides; chapter numbers and citations such as [12] or (Smith, 2020) are skipped; sentences continue across page breaks; hyphenated words are joined; units and abbreviations (kN, e.g.) are said in full, and you can set how a word is pronounced; footnotes are read after their paragraph or skipped. Falario updates itself, at the press of a button or automatically.
 - **Figures, tables and formulas** are not read but shown in a floating card while their paragraph is read, without covering the line being read; a figure the text refers to ("see Figure 4") is shown too.
 - **Follow along:** the phrase being read is highlighted; zoom to text fills the window with the text column and follows the reading. Click anywhere to start reading there.
 - **Voices:** the macOS voices in every language, or **Kokoro**, a natural-sounding neural voice that runs entirely on your Mac (English, French, Italian, Spanish, Portuguese). A benchmark recommends the best voice per language for your Mac.
@@ -64,4 +64,4 @@ Falario is free and stays free. If you like it, you can support it on [Ko-fi](ht
 
 Copyright © 2026 the Falario authors. Falario is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and change it; changed versions you share must stay under the same licence.
 
-Built with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice model. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Built with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Sparkle](https://sparkle-project.org) and the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice model. See [third-party notices](THIRD_PARTY_NOTICES.md).

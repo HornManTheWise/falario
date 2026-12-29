@@ -70,13 +70,13 @@ The 0.x builds are published as betas, unsigned, before 1.0.
 - [x] Marked as beta (app, releases, README) with install instructions
 - [x] Third-party notices and licence in the DMG
 - [x] Problem reports no longer offer a PDF excerpt, as issues are public
+- [x] In-app updates (Sparkle), so the beta does not have to be installed by hand again
 - [ ] Repository public
 - [x] Donation links (GitHub Sponsors, Ko-fi)
 
 ## 0.9 – Ready to publish
 
 - [ ] Signing and notarisation (Apple Developer Program)
-- [ ] Automatic updates (Sparkle)
 - [ ] Separate public feedback repository (only if the issues of this one get too crowded)
 - [ ] User guide on the web (and translated), linked from the Help menu
 
