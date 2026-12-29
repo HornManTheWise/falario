@@ -75,16 +75,16 @@ targets:
         # The commit script below reads .git and edits the built Info.plist.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     postBuildScripts:
-      # onnxruntime.framework ships a symlink that points at its own folder
-      # (Versions/A/A), so the app's signature does not verify and Sparkle
-      # would reject the update. Remove it and sign the framework again; Xcode
-      # signs the app after this.
+      # The embedded onnxruntime.framework ends up with stray symlinks
+      # (Versions/A/A and the like), so the app's signature does not verify and
+      # Sparkle would reject the update. A framework has no symlinks below
+      # Versions/A: remove them and sign it again; Xcode signs the app after this.
       - name: Repair onnxruntime.framework
         basedOnDependencyAnalysis: false
         script: |
           framework="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/onnxruntime.framework"
-          if [ -L "$framework/Versions/A/A" ]; then
-            rm "$framework/Versions/A/A"
+          if [ -n "$(find "$framework/Versions/A" -type l 2>/dev/null)" ]; then
+            find "$framework/Versions/A" -type l -print -delete
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime --timestamp=none "$framework"
           fi
       # Build number = number of commits; FalarioCommit = short hash.
