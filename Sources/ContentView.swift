@@ -24,18 +24,13 @@ struct ContentView: View {
             } else {
                 mainContent
             }
+            // A banner, not an alert: a sheet would keep Falario from quitting.
+            if showUnexpectedQuit {
+                Divider()
+                unexpectedQuitBanner
+            }
             Divider()
             ControlBarView(vm: vm, model: vm.kokoroModel)
-        }
-        // On a view of its own: a second alert on the same view can get lost.
-        .background {
-            Color.clear
-                .alert("Falario quit unexpectedly last time", isPresented: $showUnexpectedQuit) {
-                    Button("Report a Problem…") { showProblemReport = true }
-                    Button("Not Now", role: .cancel) {}
-                } message: {
-                    Text("A report with the activity log helps to fix this. You see it before anything is sent.")
-                }
         }
         .onAppear {
             EventLog.shared.info("Window shown")
@@ -186,6 +181,27 @@ struct ContentView: View {
         .onChange(of: vm.activeFigures.map(\.id)) { ids in
             if ids != hiddenFigureIDs { hiddenFigureIDs = [] }
         }
+    }
+
+    private var unexpectedQuitBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Falario quit unexpectedly last time")
+                    .font(.headline)
+                Text("A report with the activity log helps to fix this. You see it before anything is sent.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Not Now") { showUnexpectedQuit = false }
+            Button("Report a Problem…") {
+                showUnexpectedQuit = false
+                showProblemReport = true
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private var emptyState: some View {
