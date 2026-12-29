@@ -213,6 +213,7 @@ struct SettingsPopoverView: View {
     @ObservedObject var vm: PDFViewModel
     // Observed so the popover updates when the Kokoro download finishes.
     @ObservedObject var model: KokoroModel
+    @ObservedObject private var updater = AppUpdater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -241,6 +242,10 @@ struct SettingsPopoverView: View {
             Button("Pronunciation…") {
                 NotificationCenter.default.post(name: .showPronunciation, object: nil)
             }
+            Toggle("Install updates automatically", isOn: Binding(
+                get: { updater.installsAutomatically },
+                set: { updater.setInstallsAutomatically($0) }
+            ))
 
             Group {
                 Divider()

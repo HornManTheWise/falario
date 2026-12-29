@@ -35,7 +35,10 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate project
-        run: xcodegen generate
+        # A difference would make scripts/update.sh refuse to run on the Mac.
+        run: |
+          xcodegen generate
+          git diff --exit-code
 
       - name: Build
         # Ad-hoc signed: runs on any Mac after "Open Anyway"; real signing
@@ -59,6 +62,21 @@ jobs:
               exit 1
             fi
           done
+
+      # A wrong signature or entitlement on an embedded framework only shows
+      # when the app starts.
+      - name: Check that the app launches
+        run: |
+          APP=build/Build/Products/Release/Falario.app
+          codesign --verify --deep --strict "$APP"
+          "$APP/Contents/MacOS/Falario" &
+          PID=$!
+          sleep 10
+          if ! kill -0 "$PID" 2>/dev/null; then
+            echo "::error::Falario quit within 10 seconds of starting"
+            exit 1
+          fi
+          kill "$PID"
 
       - name: Package DMG
         run: |
@@ -99,6 +117,33 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The appcast tells installed copies about this release. It carries the
+      # EdDSA signature of the DMG, made with the SPARKLE_PRIVATE_KEY secret.
+      - name: Sign the update
+        if: steps.release.outputs.publish == 'true'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if [[ -z "$SPARKLE_PRIVATE_KEY" ]]; then
+            echo "::error::The SPARKLE_PRIVATE_KEY secret is missing (see scripts/sparkle-keys.sh)"
+            exit 1
+          fi
+          mkdir appcast && cp "$DMG" appcast/
+          REPO_URL="https://github.com/$GITHUB_REPOSITORY"
+          echo "$SPARKLE_PRIVATE_KEY" | build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast \
+            --ed-key-file - \
+            --download-url-prefix "$REPO_URL/releases/download/$TAG/" \
+            --link "$REPO_URL" \
+            --full-release-notes-url "$REPO_URL/releases/tag/$TAG" \
+            --maximum-deltas 0 \
+            -o appcast.xml appcast
+          # Missing when the secret does not belong to SUPublicEDKey.
+          if ! grep -q 'sparkle:edSignature' appcast.xml; then
+            echo "::error::The appcast is not signed; check SUPublicEDKey and SPARKLE_PRIVATE_KEY"
+            exit 1
+          fi
+
       - name: Release
         if: steps.release.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
@@ -111,8 +156,26 @@ jobs:
           body: |
             **Beta version** of Falario ${{ steps.release.outputs.tag }}: still in development and not yet signed by Apple.
 
-            Install: quit Falario, open the DMG, drag Falario to Applications and choose Replace, so only the new version is left; then eject the disk image and delete the DMG. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
+            Already installed (with in-app updates)? Use Help → Check for Updates…
+
+            New install: quit Falario, open the DMG, drag Falario to Applications and choose Replace, so only the new version is left; then eject the disk image and delete the DMG. On first launch macOS blocks it; open System Settings → Privacy & Security and click "Open Anyway".
 
             Licence: GPL-3.0. The source code of this build is this repository at tag ${{ steps.release.outputs.tag }}.
 
             What's new: see [ROADMAP.md](https://github.com/${{ github.repository }}/blob/${{ steps.release.outputs.tag }}/ROADMAP.md).
+
+      # After the release, so the download the appcast points to exists. The
+      # branch holds nothing but the current appcast.
+      - name: Publish the appcast
+        if: steps.release.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          mkdir feed && cp appcast.xml feed/ && cd feed
+          git init -q -b appcast
+          git add appcast.xml
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Appcast for $TAG"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" appcast

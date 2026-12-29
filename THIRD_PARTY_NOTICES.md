@@ -19,4 +19,6 @@ The app links the static macOS libraries of [sherpa-onnx](https://github.com/k2-
 | [JSON for Modern C++](https://github.com/nlohmann/json) | MIT |
 | [hclust-cpp](https://github.com/csukuangfj/hclust-cpp) (fastcluster) | BSD-2-Clause |
 
+In-app updates use [Sparkle](https://github.com/sparkle-project/Sparkle) 2.11.1 (MIT; its [licence file](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) also covers the external code it includes, such as bsdiff and ed25519).
+
 The [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice model (Apache-2.0 according to its model card) is not part of the app: Falario downloads it from the sherpa-onnx releases only when you ask for it.

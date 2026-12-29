@@ -18,6 +18,10 @@ packages:
   SherpaOnnx:
     url: https://github.com/k2-fsa/sherpa-onnx
     exactVersion: 1.13.8
+  # In-app updates.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 
 targets:
   Falario:
@@ -26,6 +30,7 @@ targets:
     dependencies:
       - package: SherpaOnnx
         product: sherpa-onnx
+      - package: Sparkle
     sources:
       - path: Sources
       - path: Assets.xcassets
@@ -42,12 +47,25 @@ targets:
         LSMinimumSystemVersion: "13.0"
         LSApplicationCategoryType: public.app-category.productivity
         NSDocumentsFolderUsageDescription: "The app needs access to your documents to open PDF files."
+        # Sparkle. The appcast lives on its own branch, written by CI. The
+        # public key comes from scripts/sparkle-keys.sh; empty turns updates off.
+        SUFeedURL: https://raw.githubusercontent.com/HornManTheWise/falario/appcast/appcast.xml
+        SUPublicEDKey: ""
+        SUEnableAutomaticChecks: true
+        SUEnableInstallerLauncherService: true
     entitlements:
       path: Falario.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-only: true
         com.apple.security.network.client: true
+        # Sparkle's installer runs outside the sandbox; these let Falario talk to it.
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
+        # Ad-hoc signed builds have no team ID, so the hardened runtime would
+        # refuse to load Sparkle. Remove with Developer ID signing.
+        com.apple.security.cs.disable-library-validation: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.senncloud.Falario
