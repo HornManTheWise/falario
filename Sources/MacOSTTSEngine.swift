@@ -86,6 +86,9 @@ extension MacOSTTSEngine: @preconcurrency AVSpeechSynthesizerDelegate {
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
                            didCancel utterance: AVSpeechUtterance) {
+        // Arrives late for utterances that stop() cancelled; those must not
+        // end what was started since.
+        guard pendingUtterances.contains(where: { $0 === utterance }) else { return }
         pendingUtterances.removeAll()
         let c = continuation
         continuation = nil
