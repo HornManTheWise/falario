@@ -98,6 +98,7 @@ final class PDFViewModel: ObservableObject {
         didSet {
             UserDefaults.standard.set(selectedVoiceID, forKey: "selectedVoiceID")
             macOSEngine.voiceIdentifier = selectedVoiceID
+            if oldValue != selectedVoiceID { stopSample() }
         }
     }
     @Published var engineType: EngineType = .macOS {
@@ -109,7 +110,10 @@ final class PDFViewModel: ObservableObject {
     @Published var recentPDFs: [RecentPDF] = []
     // Chosen Kokoro voice; a language without it falls back to its first voice.
     @Published var kokoroVoice: String = KokoroVoice.defaultCode {
-        didSet { UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice") }
+        didSet {
+            UserDefaults.standard.set(kokoroVoice, forKey: "kokoroVoice")
+            if oldValue != kokoroVoice { stopSample() }
+        }
     }
 
     var effectiveLanguage: String? { manualLanguage ?? detectedLanguage }
@@ -128,6 +132,9 @@ final class PDFViewModel: ObservableObject {
     let kokoroModel = KokoroModel()
     lazy var kokoroEngine = KokoroTTSEngine(model: kokoroModel)
     private var playTask: Task<Void, Never>?
+    // A sample of the chosen voice, played from the settings.
+    @Published private(set) var isPlayingSample = false
+    private var sampleTask: Task<Void, Never>?
     // Media keys, headphones, Control Centre and Touch Bar playback controls.
     private var nowPlaying: NowPlaying?
     lazy var readerTouchBar = ReaderTouchBar(vm: self)
@@ -253,6 +260,7 @@ final class PDFViewModel: ObservableObject {
     }
 
     private func stopAllEngines() {
+        stopSample()
         playTask?.cancel()
         playTask = nil
         macOSEngine.stop()
@@ -650,6 +658,7 @@ final class PDFViewModel: ObservableObject {
 
     func play() {
         guard !chunks.isEmpty else { return }
+        stopSample()
         isPlaying = true
         cursorHighlight = nil
         kokoroEngine.language = effectiveLanguage ?? "en"
@@ -885,10 +894,52 @@ final class PDFViewModel: ObservableObject {
     }
 
     func pause() {
+        stopSample()
         playTask?.cancel()
         playTask = nil
         activeEngine.stop()
         isPlaying = false
+    }
+
+    // Speaks a short sentence with the voice that would read the document, at
+    // the current speed; a second call stops it. Pauses reading first.
+    func toggleVoiceSample() {
+        if isPlayingSample {
+            stopSample()
+            return
+        }
+        pause()
+        let engine = activeEngine
+        let language: String
+        if usesKokoro {
+            language = effectiveLanguage ?? "en"
+            kokoroEngine.language = language
+            kokoroEngine.voice = effectiveKokoroVoice
+        } else {
+            language = allVoices.first { $0.id == selectedVoiceID }?.language ?? effectiveLanguage ?? "en"
+        }
+        let text = VoiceSample.text(for: language)
+        isPlayingSample = true
+        sampleTask = Task {
+            do {
+                try await engine.speak(text: text, speed: speed)
+            } catch {
+                if !Task.isCancelled {
+                    errorMessage = String(localized: "Speech failed: \(error.localizedDescription)")
+                }
+            }
+            // A stopped sample must not reset the state of the next one.
+            if !Task.isCancelled { isPlayingSample = false }
+        }
+    }
+
+    func stopSample() {
+        guard isPlayingSample else { return }
+        sampleTask?.cancel()
+        sampleTask = nil
+        macOSEngine.stop()
+        kokoroEngine.stop()
+        isPlayingSample = false
     }
 
     func stop() {

@@ -297,6 +297,8 @@ struct SettingsPopoverView: View {
                             .pickerStyle(.menu)
                             .frame(maxWidth: 280)
 
+                            VoiceSampleButton(vm: vm)
+
                             Button(action: vm.refreshVoices) {
                                 Image(systemName: "arrow.clockwise")
                             }
@@ -309,6 +311,7 @@ struct SettingsPopoverView: View {
         }
         .padding(20)
         .frame(minWidth: 320)
+        .onDisappear { vm.stopSample() }
     }
 
     private var autoLanguageLabel: String {
@@ -332,6 +335,21 @@ struct SettingsPopoverView: View {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension") {
             NSWorkspace.shared.open(url)
         }
+    }
+}
+
+// MARK: - Voice sample
+
+// Next to a voice picker: plays or stops a sample of the chosen voice.
+struct VoiceSampleButton: View {
+    @ObservedObject var vm: PDFViewModel
+
+    var body: some View {
+        Button(action: vm.toggleVoiceSample) {
+            Image(systemName: vm.isPlayingSample ? "stop.circle" : "play.circle")
+        }
+        .buttonStyle(.plain)
+        .help(vm.isPlayingSample ? Text("Stop Sample") : Text("Play Sample"))
     }
 }
 
@@ -362,16 +380,20 @@ struct KokoroSettingsView: View {
                 }
             case .installed:
                 if KokoroTTSEngine.supports(vm.effectiveLanguage ?? "en") {
-                    Picker("Voice", selection: Binding(
-                        get: { vm.effectiveKokoroVoice },
-                        set: { vm.kokoroVoice = $0 }
-                    )) {
-                        ForEach(vm.kokoroVoicesForLanguage, id: \.self) { code in
-                            Text(verbatim: KokoroVoice.displayName(code)).tag(code)
+                    HStack {
+                        Picker("Voice", selection: Binding(
+                            get: { vm.effectiveKokoroVoice },
+                            set: { vm.kokoroVoice = $0 }
+                        )) {
+                            ForEach(vm.kokoroVoicesForLanguage, id: \.self) { code in
+                                Text(verbatim: KokoroVoice.displayName(code)).tag(code)
+                            }
                         }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 280)
+
+                        VoiceSampleButton(vm: vm)
                     }
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: 280)
                 } else {
                     Text("Kokoro does not speak \(languageName); the macOS voice below is used.")
                         .font(.caption)

@@ -80,6 +80,8 @@ Open the settings (⚙︎) and choose an engine:
 - **macOS:** the voices built into your Mac, in every language. For the best quality, download a *Premium* voice in System Settings → Accessibility → Spoken Content (Falario links there if your language has none).
 - **Kokoro:** a natural-sounding voice model that runs entirely on your Mac – nothing is sent anywhere. It needs a one-time download of about 350 MB and speaks English, French, Italian, Spanish and Brazilian Portuguese. For other languages, such as German, Falario uses the macOS voice automatically. You can remove the model in the settings.
 
+The **▶︎** button next to the voice plays a short sample in that voice, at the current speed; click it again to stop. Reading pauses first. The first Kokoro sample takes a moment while the model loads.
+
 **Language** is detected automatically; you can set it by hand in the settings.
 
 ## Settings
