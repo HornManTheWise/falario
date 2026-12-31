@@ -95,6 +95,7 @@ The 0.x builds are published as betas, unsigned, before 1.0.
 
 ## Wishlist
 
-Ideas without a version or date; not a commitment.
+Ideas without a version or date; not a commitment. Priority: macOS first, then Linux, then Windows.
 
 - [ ] Linux version
+- [ ] Windows version
