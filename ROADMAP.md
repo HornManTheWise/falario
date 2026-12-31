@@ -92,3 +92,9 @@ The 0.x builds are published as betas, unsigned, before 1.0.
 - [ ] User guide on the web (and translated), linked from the Help menu
 
 ## 1.0 – First public release
+
+## Wishlist
+
+Ideas without a version or date; not a commitment.
+
+- [ ] Linux version
